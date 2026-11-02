@@ -13,7 +13,7 @@ public class Main {
         PokemonDAO pokemonDAO = new PokemonDAO();
 
         // Obtenemos la lista de Pokémon desde MySQL
-        List<Pokemon> listaPokemones = pokemonDAO.obtenerTodos();
+        List<Pokemon> listaPokemones = pokemonDAO.obtenerTodos();//a
 
         // Verificamos si se obtuvieron resultados
         if (listaPokemones.isEmpty()) { //a
