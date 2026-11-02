@@ -13,10 +13,10 @@ public class Main {
         PokemonDAO pokemonDAO = new PokemonDAO();
 
         // Obtenemos la lista de Pokémon desde MySQL
-        List<Pokemon> listaPokemones = pokemonDAO.obtenerTodos();//a
+        List<Pokemon> listaPokemones = pokemonDAO.obtenerTodos();
 
         // Verificamos si se obtuvieron resultados
-        if (listaPokemones.isEmpty()) { //a
+        if (listaPokemones.isEmpty()) {
             System.out.println("No se encontraron Pokémon en la base de datos.");
         } else {
             System.out.println("¡Pokémon cargados con éxito desde la BD!\n");
