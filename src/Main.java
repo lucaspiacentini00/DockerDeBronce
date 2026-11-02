@@ -16,7 +16,7 @@ public class Main {
         List<Pokemon> listaPokemones = pokemonDAO.obtenerTodos();
 
         // Verificamos si se obtuvieron resultados
-        if (listaPokemones.isEmpty()) {
+        if (listaPokemones.isEmpty()) { //a
             System.out.println("No se encontraron Pokémon en la base de datos.");
         } else {
             System.out.println("¡Pokémon cargados con éxito desde la BD!\n");
