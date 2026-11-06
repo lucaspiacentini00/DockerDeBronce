@@ -1,34 +1,23 @@
-package com.pokedex; // O el nombre del paquete que estés usando
-
-import dao.PokemonDAO;
-import modelo.Pokemon;
+import dao.CaballeroDAO;
+import modelo.Caballero;
 
 import java.util.List;
 
 public class Main {
     public static void main(String[] args) {
-        System.out.println("=== INICIANDO POKÉDEX EN JAVA ===");
+        System.out.println("=== SISTEMA DE COMBATE: SAINT SEIYA ===");
+        System.out.println("Conectando con la base de datos en Docker...\n");
 
-        // Instanciamos el DAO
-        PokemonDAO pokemonDAO = new PokemonDAO();
+        CaballeroDAO caballeroDAO = new CaballeroDAO();
+        List<Caballero> caballeros = caballeroDAO.obtenerTodos();
 
-        // Obtenemos la lista de Pokémon desde MySQL
-        List<Pokemon> listaPokemones = pokemonDAO.obtenerTodos();
-
-        // Verificamos si se obtuvieron resultados
-        if (listaPokemones.isEmpty()) {
-            System.out.println("No se encontraron Pokémon en la base de datos.");
+        if (caballeros.isEmpty()) {
+            System.out.println("No se encontraron caballeros en la base de datos.");
+            System.out.println("Asegúrate de insertar algunos registros en la tabla 'caballero'.");
         } else {
-            System.out.println("¡Pokémon cargados con éxito desde la BD!\n");
-
-            // Recorremos la lista y mostramos los datos por consola
-            for (Pokemon p : listaPokemones) {
-                System.out.println("ID: " + p.getId());
-                System.out.println("Nombre: " + p.getNombre());
-                System.out.println("Tipo: " + p.getTipo());
-                System.out.println("HP: " + p.getHp() + " / Ataque: " + p.getAtaque() + " / Fuerza: " + p.getFuerza());
-                System.out.println("Habilidades: " + p.getHabilidades());
-                System.out.println("--------------------------------------------------");
+            System.out.println("¡Caballeros registrados recuperados con éxito!\n");
+            for (Caballero c : caballeros) {
+                System.out.println(c);
             }
         }
     }
