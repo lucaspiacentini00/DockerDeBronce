@@ -3,7 +3,9 @@ import logica.ModoAuto;
 import logica.ModoExhibicion;
 import modelo.Caballero;
 import modelo.GestorPartida;
+import vista.MainMenu;
 
+import javax.swing.*;
 import java.util.List;
 import java.util.Scanner;
 
@@ -14,6 +16,11 @@ public class Main {
 
         // 1. Cargamos los datos en memoria una sola vez al arrancar
         GestorPartida.inicializarJuego();
+        // Lanzamos la interfaz gráfica principal en el hilo de Swing
+        SwingUtilities.invokeLater(() -> {
+            MainMenu menu = new MainMenu();
+            menu.setVisible(true);
+        });
 
         List<Caballero> catalogo = GestorPartida.getListaCaballeros();
 
@@ -33,7 +40,7 @@ public class Main {
             System.out.println("      MENÚ PRINCIPAL - SANCTUARY");
             System.out.println("=================================");
             System.out.println("1. Modo Aleatorio Automático (Simulación)");
-            System.out.println("2. Modo Exhibición (Próximamente)");
+            System.out.println("2. Modo Exhibición");
             System.out.println("3. Modo 12 Templos (Próximamente)");
             System.out.println("0. Salir");
             System.out.print("Elige una opción: ");

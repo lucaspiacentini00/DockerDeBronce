@@ -21,7 +21,7 @@ public class CombateAuto {
         while (l1.getHp() > 0 && l2.getHp() > 0) {
 
             // --- TURNO DEL LUCHADOR 1 ---
-            realizarAtaque(l1, l2, comboL1);
+            realizarAtaque(l1, l2, comboL1, random);
             if (l2.getHp() <= 0) {
                 l2.setHp(0);
                 System.out.println("\n🏆 ¡" + l1.getNombre() + " gana la batalla!");
@@ -32,7 +32,7 @@ public class CombateAuto {
             try { Thread.sleep(1000); } catch (InterruptedException e) { e.printStackTrace(); }
 
             // --- TURNO DEL LUCHADOR 2 ---
-            realizarAtaque(l2, l1, comboL2);
+            realizarAtaque(l2, l1, comboL2, random);
             if (l1.getHp() <= 0) {
                 l1.setHp(0);
                 System.out.println("\n🏆 ¡" + l2.getNombre() + " gana la batalla!");
@@ -44,18 +44,29 @@ public class CombateAuto {
         }
     }
 
-    private static void realizarAtaque(Caballero atacante, Caballero defensor, int[] contadorBasicos) {
+    private static void realizarAtaque(Caballero atacante, Caballero defensor, int[] contadorBasicos, Random random) {
         int daño;
 
-        // Si ya lleva 3 ataques básicos acumulados --> especial obligatoria
+        // Si ya cumple el mínimo de 3 básicos, metemos una probabilidad (ej. 50% de que dispare la especial)
+        // O exigimos que varíe entre 3 y 5 aleatoriamente.
+        boolean activarEspecial = false;
+
         if (contadorBasicos[0] >= 3) {
+            // 50% de probabilidad de soltar la especial una vez superado el umbral,
+            // o 100% si ya llega a 5 para que no se eternice.
+            if (contadorBasicos[0] >= 5 || random.nextDouble() < 0.5) {
+                activarEspecial = true;
+            }
+        }
+
+        if (activarEspecial) {
             daño = atacante.getPtsEspecial();
-            System.out.println("⚡ ¡COMBO CARGADO! " + atacante.getNombre() + " desata su técnica especial: " + atacante.getTecnicaEspecial() + " (Daño: " + daño + ")");
+            System.out.println("⚡ ¡COSMOS AL MÁXIMO! " + atacante.getNombre() + " desata su técnica especial: " + atacante.getTecnicaEspecial() + " (Daño: " + daño + ")");
             contadorBasicos[0] = 0; // Reiniciamos el contador
         } else {
             daño = atacante.getPtsAtaque();
             System.out.println("⚔️ " + atacante.getNombre() + " ataca con " + atacante.getNombreAtaque() + " (Daño: " + daño + ")");
-            contadorBasicos[0]++; // Incrementamos el contador de básicos seguidos
+            contadorBasicos[0]++; // Incrementamos el contador de básicos
         }
 
         defensor.setHp(defensor.getHp() - daño);
