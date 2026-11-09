@@ -1,22 +1,21 @@
 package modelo;
 
 import java.util.List;
-import modelo.Caballero;
 import dao.CaballeroDAO;
 
 public class GestorPartida {
-    private static List<Caballero> catalogoCaballeros;
+    private static List<Caballero> listaCaballeros;
 
     public static void inicializarJuego() {
         System.out.println("Cargando caballeros en memoria...");
         CaballeroDAO dao = new CaballeroDAO();
-        catalogoCaballeros = dao.generarLista();
+        listaCaballeros = dao.generarLista();
     }     // Aquí guardamos la lista en memoria para no volver a consultar la BD:
 
 
     //Obtener un caballero de la memoria por su id:
     public static Caballero getCaballeroPorId(int id) {
-        for (Caballero c : catalogoCaballeros) {
+        for (Caballero c : listaCaballeros) {
             if (c.getId() == id) {
                 return c;
             }
@@ -24,7 +23,7 @@ public class GestorPartida {
         return null;
     }
 
-    public static List<Caballero> getCatalogo() {
-        return catalogoCaballeros;
+    public static List<Caballero> getListaCaballeros() {
+        return listaCaballeros;
     }
 }
