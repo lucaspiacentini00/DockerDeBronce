@@ -12,12 +12,11 @@ import java.util.List;
 
 public class CaballeroDAO {
 
-    // Método para obtener todos los caballeros de la base de datos
+    // Métxdo para obtener todos los caballeros de la bd:
     public List<Caballero> obtenerTodos() {
         List<Caballero> listaCaballeros = new ArrayList<>();
         String sql = "SELECT * FROM caballero";
 
-        // Usamos try-with-resources para cerrar automáticamente la conexión y las consultas
         try (Connection conn = ConexionBD.conectar();
              Statement stmt = conn.createStatement();
              ResultSet rs = stmt.executeQuery(sql)) {
@@ -28,11 +27,12 @@ public class CaballeroDAO {
                 String constelacion = rs.getString("constelacion");
                 String rango = rs.getString("rango");
                 int hp = rs.getInt("hp");
-                int ataque = rs.getInt("ataque");
+                int ptsAtaque = rs.getInt("pts_ataque");
+                String nombreAtaque = rs.getString("nombre_ataque");
                 String tecnicaEspecial = rs.getString("tecnica_especial");
+                int ptsEspecial = rs.getInt("pts_especial");
 
-                // Creamos el objeto modelo.Caballero con los datos de la fila actual
-                Caballero caballero = new Caballero(id, nombre, constelacion, rango, hp, ataque, tecnicaEspecial);
+                Caballero caballero = new Caballero(id, nombre, constelacion, rango, hp, ptsAtaque, nombreAtaque, tecnicaEspecial, ptsEspecial);
                 listaCaballeros.add(caballero);
             }
 

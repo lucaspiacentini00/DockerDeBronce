@@ -5,7 +5,7 @@ import java.util.List;
 
 public class Main {
     public static void main(String[] args) {
-        System.out.println("=== SISTEMA DE COMBATE: SAINT SEIYA ===");
+        System.out.println("===== SAINT SEIYA DOCKER FIGHT =====");
         System.out.println("Conectando con la base de datos en Docker...\n");
 
         CaballeroDAO caballeroDAO = new CaballeroDAO();
@@ -13,7 +13,6 @@ public class Main {
 
         if (caballeros.isEmpty()) {
             System.out.println("No se encontraron caballeros en la base de datos.");
-            System.out.println("Asegúrate de insertar algunos registros en la tabla 'caballero'.");
         } else {
             System.out.println("¡Caballeros registrados recuperados con éxito!\n");
             for (Caballero c : caballeros) {

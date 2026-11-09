@@ -1,27 +1,32 @@
-package modelo;
+package modelo; // Ajusta el paquete según la estructura de tu proyecto
 
 public class Caballero {
+
     private int id;
     private String nombre;
     private String constelacion;
     private String rango;
     private int hp;
-    private int ataque;
+    private int ptsAtaque;
+    private String nombreAtaque;
     private String tecnicaEspecial;
+    private int ptsEspecial;
 
-    // Constructor vacío
-    public Caballero() {
-    }
-
-    // Constructor con todos los atributos
-    public Caballero(int id, String nombre, String constelacion, String rango, int hp, int ataque, String tecnicaEspecial) {
+    // Constructor:
+    public Caballero(int id, String nombre, String constelacion, String rango, int hp, int ptsAtaque, String nombreAtaque, String tecnicaEspecial, int ptsEspecial) {
         this.id = id;
         this.nombre = nombre;
         this.constelacion = constelacion;
         this.rango = rango;
         this.hp = hp;
-        this.ataque = ataque;
+        this.ptsAtaque = ptsAtaque;
+        this.nombreAtaque = nombreAtaque;
         this.tecnicaEspecial = tecnicaEspecial;
+        this.ptsEspecial = ptsEspecial;
+    }
+
+    //Uno vacío por si hace falta luego
+    public Caballero() {
     }
 
     // Getters y Setters
@@ -65,12 +70,20 @@ public class Caballero {
         this.hp = hp;
     }
 
-    public int getAtaque() {
-        return ataque;
+    public int getPtsAtaque() {
+        return ptsAtaque;
     }
 
-    public void setAtaque(int ataque) {
-        this.ataque = ataque;
+    public void setPtsAtaque(int ptsAtaque) {
+        this.ptsAtaque = ptsAtaque;
+    }
+
+    public String getNombreAtaque() {
+        return nombreAtaque;
+    }
+
+    public void setNombreAtaque(String nombreAtaque) {
+        this.nombreAtaque = nombreAtaque;
     }
 
     public String getTecnicaEspecial() {
@@ -81,6 +94,15 @@ public class Caballero {
         this.tecnicaEspecial = tecnicaEspecial;
     }
 
+    public int getPtsEspecial() {
+        return ptsEspecial;
+    }
+
+    public void setPtsEspecial(int ptsEspecial) {
+        this.ptsEspecial = ptsEspecial;
+    }
+
+    // Métxdo toString útil para depurar o mostrar por consola
     @Override
     public String toString() {
         return "Caballero{" +
@@ -89,8 +111,10 @@ public class Caballero {
                 ", constelacion='" + constelacion + '\'' +
                 ", rango='" + rango + '\'' +
                 ", hp=" + hp +
-                ", ataque=" + ataque +
+                ", ptsAtaque=" + ptsAtaque +
+                ", nombreAtaque='" + nombreAtaque + '\'' +
                 ", tecnicaEspecial='" + tecnicaEspecial + '\'' +
+                ", ptsEspecial=" + ptsEspecial +
                 '}';
     }
 }
