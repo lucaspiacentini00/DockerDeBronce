@@ -13,7 +13,7 @@ import java.util.List;
 public class CaballeroDAO {
 
     // Métxdo para obtener todos los caballeros de la bd:
-    public List<Caballero> obtenerTodos() {
+    public List<Caballero> generarLista() {
         List<Caballero> listaCaballeros = new ArrayList<>();
         String sql = "SELECT * FROM caballero";
 
