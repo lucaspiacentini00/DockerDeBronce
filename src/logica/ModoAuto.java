@@ -2,24 +2,38 @@ package logica;
 
 import modelo.Caballero;
 import modelo.GestorPartida;
-import vista.VentanaCombate;
-import javax.swing.SwingUtilities;
 import java.util.List;
 import java.util.Random;
 
 public class ModoAuto {
 
-    public static void ejecutarSimulacion() {
+    // Estructura de datos pura para transportar la info generada
+    public static class DatosSimulacion {
+        private final Caballero combatiente1;
+        private final Caballero combatiente2;
+        private final String escenario;
+
+        public DatosSimulacion(Caballero combatiente1, Caballero combatiente2, String escenario) {
+            this.combatiente1 = combatiente1;
+            this.combatiente2 = combatiente2;
+            this.escenario = escenario;
+        }
+
+        public Caballero getCombatiente1() { return combatiente1; }
+        public Caballero getCombatiente2() { return combatiente2; }
+        public String getEscenario() { return escenario; }
+    }
+
+    // La lógica pura solo genera y retorna datos, sin abrir ventanas
+    public static DatosSimulacion generarSimulacion() {
         List<Caballero> catalogo = GestorPartida.getListaCaballeros();
 
-        if (catalogo == null || catalogo.isEmpty()) {
-            System.out.println("Error: El catálogo de caballeros no está cargado.");
-            return;
+        if (catalogo == null || catalogo.size() < 2) {
+            return null;
         }
 
         Random random = new Random();
 
-        // 1. Seleccionar un fondo aleatorio
         String[] fondos = {
                 "Santuario - Escalinata de las Doce Casas",
                 "Coliseo de la Fundación Graude",
@@ -29,23 +43,12 @@ public class ModoAuto {
         };
         String fondoSeleccionado = fondos[random.nextInt(fondos.length)];
 
-        // 2. Seleccionar el primer caballero al azar
         Caballero combatiente1 = catalogo.get(random.nextInt(catalogo.size()));
-
-        // 3. Seleccionar el segundo caballero asegurando que NO sea el mismo
         Caballero combatiente2;
         do {
             combatiente2 = catalogo.get(random.nextInt(catalogo.size()));
         } while (combatiente2.getId() == combatiente1.getId());
 
-        final Caballero c1 = combatiente1;
-        final Caballero c2 = combatiente2;
-        final String escenario = fondoSeleccionado + " [Automático]";
-
-        // 4. Lanzar la ventana de combate en modo automático
-        SwingUtilities.invokeLater(() -> {
-            VentanaCombate ventana = new VentanaCombate(c1, c2, escenario, true); // true = modo automático
-            ventana.setVisible(true);
-        });
+        return new DatosSimulacion(combatiente1, combatiente2, fondoSeleccionado);
     }
 }

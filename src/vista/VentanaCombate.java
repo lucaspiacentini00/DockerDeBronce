@@ -7,6 +7,7 @@ import java.util.Random;
 
 public class VentanaCombate extends JPanel {
 
+    private VentanaPrincipal ventanaPrincipal;
     private JTextArea cajaTexto;
     private JLabel lblInfoJugador;
     private JLabel lblInfoRival;
@@ -23,22 +24,15 @@ public class VentanaCombate extends JPanel {
     private boolean esAutomatico;
     private Timer timerAuto;
 
-    // Constructor normal (Exhibición / Manual)
-    public VentanaCombate(Caballero jugadorOriginal, Caballero rivalOriginal, String escenario) {
-        this(jugadorOriginal, rivalOriginal, escenario, false);
-    }
-
-    // Constructor completo (Soporta modo automático o manual)
-    public VentanaCombate(Caballero jugadorOriginal, Caballero rivalOriginal, String escenario, boolean esAutomatico) {
+    // Constructor completo adaptado a JPanel y CardLayout
+    public VentanaCombate(Caballero jugadorOriginal, Caballero rivalOriginal, String escenario, boolean esAutomatico, VentanaPrincipal ventanaPrincipal) {
+        this.ventanaPrincipal = ventanaPrincipal;
         this.esAutomatico = esAutomatico;
         this.jugador = clonarCaballero(jugadorOriginal);
         this.rival = clonarCaballero(rivalOriginal);
 
-        setTitle("Saint Seiya: Sanctuary Battle - " + (esAutomatico ? "[Modo Automático]" : "[Modo Exhibición]"));
-        setSize(850, 650);
-        setDefaultCloseOperation(JFrame.DISPOSE_ON_CLOSE);
-        setLocationRelativeTo(null);
         setLayout(new BorderLayout());
+        setBackground(new Color(20, 20, 30));
 
         // 1. PANEL CENTRAL: ARENA Y LUCHADORES
         JPanel panelArena = new JPanel(new BorderLayout());
@@ -92,7 +86,7 @@ public class VentanaCombate extends JPanel {
             btnAtacar.setText("🤖 SIMULACIÓN AUTOMÁTICA EN CURSO...");
             btnAtacar.setBackground(new Color(127, 140, 141));
             btnAtacar.setForeground(Color.WHITE);
-            btnAtacar.setEnabled(false); // Deshabilitado durante la simulación
+            btnAtacar.setEnabled(false);
         } else {
             btnAtacar.setText("⚔️ ¡GOLPEAR / ATACAR!");
             btnAtacar.setBackground(new Color(41, 128, 185));
@@ -110,7 +104,6 @@ public class VentanaCombate extends JPanel {
         if (esAutomatico) {
             registrarMensaje(jugador.getNombre() + " VS " + rival.getNombre() + ". La simulación comenzará automáticamente...");
 
-            // Creamos un Timer que ejecuta un turno cada 1.5 segundos (1500 ms)
             timerAuto = new Timer(1500, e -> {
                 if (!combateTerminado) {
                     ejecutarTurno();
@@ -127,7 +120,7 @@ public class VentanaCombate extends JPanel {
     private void ejecutarTurno() {
         if (combateTerminado) return;
 
-        // ================= TURNO COMBATIENTE 1 =================
+        // ================= TURNO JUGADOR =================
         int daño1;
         boolean especial1 = false;
 
@@ -151,12 +144,12 @@ public class VentanaCombate extends JPanel {
         actualizarInfoLuchadores();
 
         if (rival.getHp() <= 0) {
-            registrarMensaje("\n🏆 ¡FIN DE LA SIMULACIÓN! " + jugador.getNombre() + " ha ganado el combate.");
+            registrarMensaje("\n🏆 ¡VICTORIA! " + jugador.getNombre() + " ha ganado el combate.");
             finalizarCombate();
             return;
         }
 
-        // ================= TURNO COMBATIENTE 2 =================
+        // ================= TURNO RIVAL (IA) =================
         int daño2;
         boolean especial2 = false;
 
@@ -180,7 +173,7 @@ public class VentanaCombate extends JPanel {
         actualizarInfoLuchadores();
 
         if (jugador.getHp() <= 0) {
-            registrarMensaje("\n🏆 ¡FIN DE LA SIMULACIÓN! " + rival.getNombre() + " ha ganado el combate.");
+            registrarMensaje("\n💀 DERROTA... " + rival.getNombre() + " te ha vencido.");
             finalizarCombate();
         }
     }
@@ -200,10 +193,8 @@ public class VentanaCombate extends JPanel {
             btnAtacar.removeActionListener(al);
         }
 
-        btnAtacar.addActionListener(e -> {
-            VentanaPrincipal.cambiarAMenu();
-            new MainMenu().setVisible(true);
-        });
+        // Al hacer clic, ordenamos al contenedor principal volver a la carta del menú
+        btnAtacar.addActionListener(e -> ventanaPrincipal.cambiarAMenu());
     }
 
     public void registrarMensaje(String mensaje) {

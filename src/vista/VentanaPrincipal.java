@@ -15,35 +15,33 @@ public class VentanaPrincipal extends JFrame {
         setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
         setLocationRelativeTo(null);
 
-        // Inicializamos el CardLayout y el panel contenedor
+        // Inicializamos el CardLayout y el panel contenedor principal
         cardLayout = new CardLayout();
         panelContenedor = new JPanel(cardLayout);
 
-        // Creamos las vistas pasándoles una interfaz o referencia para cambiar de pantalla
-        PanelMenu panelMenu = new PanelMenu(this);
+        // Instanciamos tu MainMenu pasándole la referencia de esta ventana
+        MainMenu panelMenu = new MainMenu(this);
 
         // Añadimos el menú al contenedor con la clave "MENU"
         panelContenedor.add(panelMenu, "MENU");
 
         add(panelContenedor);
 
-        // Mostramos el menú al arrancar
+        // Mostramos el menú al arrancar la aplicación
         cardLayout.show(panelContenedor, "MENU");
     }
 
-    // Método público para que cualquier panel pueda solicitar un cambio de pantalla
+    // Método para cambiar de la vista del menú a la arena de combate
     public void cambiarACartelCombate(Caballero jugador, Caballero rival, String escenario, boolean automatico) {
-        // Creamos el panel de combate dinámicamente o lo reutilizamos
-        PanelCombate panelCombate = new PanelCombate(jugador, rival, escenario, automatico, this);
-
-        // Añadimos el combate con la clave "COMBATE"
+        // Creamos el panel de combate y se lo pasamos al contenedor
+        VentanaCombate panelCombate = new VentanaCombate(jugador, rival, escenario, automatico, this);
         panelContenedor.add(panelCombate, "COMBATE");
 
-        // Cambiamos instantáneamente a la vista de combate
+        // Hacemos visible la "carta" del combate
         cardLayout.show(panelContenedor, "COMBATE");
     }
 
-    // Método para volver al menú principal
+    // Método para volver al menú principal desde el combate
     public void cambiarAMenu() {
         cardLayout.show(panelContenedor, "MENU");
     }

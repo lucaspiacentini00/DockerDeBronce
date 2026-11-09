@@ -1,5 +1,6 @@
 package vista;
 
+import logica.ModoAuto;
 import modelo.Caballero;
 import modelo.GestorPartida;
 
@@ -38,28 +39,15 @@ public class MainMenu extends JPanel {
 
         // --- 1. MODO AUTOMÁTICO ---
         btnAuto.addActionListener(e -> {
-            List<Caballero> catalogo = GestorPartida.getListaCaballeros();
-            if (catalogo == null || catalogo.size() < 2) {
+            ModoAuto.DatosSimulacion sim = ModoAuto.generarSimulacion();
+
+            if (sim == null) {
                 JOptionPane.showMessageDialog(this, "No hay suficientes caballeros cargados.", "Error", JOptionPane.ERROR_MESSAGE);
                 return;
             }
-            Random rand = new Random();
-            Caballero c1 = catalogo.get(rand.nextInt(catalogo.size()));
-            Caballero c2;
-            do {
-                c2 = catalogo.get(rand.nextInt(catalogo.size()));
-            } while (c2.getId() == c1.getId());
 
-            String[] escenarios = {
-                    "Santuario - Escalinata de las Doce Casas",
-                    "Coliseo de la Fundación Graude",
-                    "Sala del Patriarca",
-                    "Estatua de Atenea y el Reloj de Fuego"
-            };
-            String escenario = escenarios[rand.nextInt(escenarios.length)];
-
-            // Cambiamos al panel de combate en modo automático (true)
-            ventanaPrincipal.cambiarACartelCombate(c1, c2, escenario, true);
+            // Cambiamos al panel de combate en modo automático (true) pasando los datos limpios
+            ventanaPrincipal.cambiarACartelCombate(sim.getCombatiente1(), sim.getCombatiente2(), sim.getEscenario(), true);
         });
 
         // --- 2. MODO EXHIBICIÓN ---
@@ -128,8 +116,7 @@ public class MainMenu extends JPanel {
             dialogo.dispose(); // Cierra el diálogo de selección
 
             // Cambiamos al panel de combate en modo manual (false)
-            ventanaPrincipal.cambiarACartelCombate(jugador, rival, escenario, false);
-        });
+            ventanaPrincipal.cambiarACartelCombate(jugador, rival, escenario, false);        });
 
         JPanel panelBoton = new JPanel();
         panelBoton.add(btnComenzar);
