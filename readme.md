@@ -1,20 +1,49 @@
 # ⚔️ Saint Seiya: Tactical Turn-Based Combat
 
-Un sistema de combate interactivo por turnos desarrollado en Java, respaldado por una base de datos MySQL desplegada mediante contenedores Docker y administrada con phpMyAdmin.
+Un sistema de combate interactivo por turnos desarrollado en **Java**, respaldado por una base de datos **MySQL** desplegada mediante contenedores **Docker** y administrada con **phpMyAdmin**, con una interfaz gráfica de escritorio moderna desarrollada bajo una arquitectura **MVC** de ventana única.
+
+---
 
 ## 🛠️ Arquitectura y Tecnologías
 
-* **Lenguaje:** Java 17+ (Orientación a Objetos, Patrón DAO, Lógica de Dominio)
-
+* **Lenguaje:** Java 17+ (Programación Orientada a Objetos, Patrón DAO, Arquitectura MVC)
+* **Interfaz Gráfica (GUI):** Java Swing bajo patrón de **Ventana Única (`JFrame` + `CardLayout`)** con bajo acoplamiento estricto (lógica de negocio totalmente desacoplada de la capa visual).
 * **Base de Datos:** MySQL 8.0
-
 * **Conector BD:** `mysql-connector-j-8.4.0.jar`
-
 * **Infraestructura:** Docker & Docker Compose
-
 * **Administración BD:** phpMyAdmin (Puerto `8081`)
+* **Desarrollo:** IDE agnóstico (IntelliJ IDEA / Visual Studio Code / NetBeans)
 
-* **Desarrollo:** IDE agnóstico (IntelliJ IDEA / Visual Studio Code)
+---
+
+## 📂 Estructura del Proyecto
+
+```text
+src/
+│
+├── Main.java                  # Punto de entrada de la aplicación (hilo seguro Swing EDT)
+│
+├── conexion/                  # Gestión de conectividad con la base de datos
+│   └── ConexionBD.java        # Singleton / Gestor de conexión JDBC a MySQL
+│
+├── dao/                       # Capa de Acceso a Datos (Data Access Object)
+│   └── CaballeroDAO.java      # Consultas SQL y mapeo relacional a objetos Caballero
+│
+├── modelo/                    # Entidades de dominio y estado de la partida
+│   ├── Caballero.java         # Modelo de datos y estadísticas base del combatiente
+│   └── GestorPartida.java     # Catálogo en memoria y control centralizado de datos
+│
+├── logica/                    # Motor de combate y reglas (Sin dependencias de UI)
+│   ├── CombateAuto.java       # Lógica de resolución de turnos y simulación automática
+│   └── ModoAuto.java          # Generador de enfrentamientos aleatorios y escenarios
+│
+└── vista/                     # Interfaz Gráfica de Usuario (Paneles Swing)
+    ├── VentanaPrincipal.java  # Contenedor JFrame único gobernado por CardLayout
+    ├── MainMenu.java          # Panel de menú principal y diálogo modal de selección
+    └── VentanaCombate.java    # Panel de la arena de combate por turnos y log visual
+```
+
+---
 
 ## 🚀 Despliegue del Entorno (Docker)
 
@@ -22,82 +51,59 @@ El entorno de base de datos se gestiona mediante el archivo `docker-compose.yml`
 
 ### Levantamiento del entorno
 
-```
+```bash
 docker compose up -d
-
 ```
 
 * **MySQL:** Puerto `3306`
-
 * **phpMyAdmin:** `http://localhost:8081` (Acceso web para gestión e importación del archivo `db.sql`)
+
+---
 
 ## 📊 Modelo de Datos (Extensión de Entidades)
 
 La entidad `Caballero` (y su correspondiente tabla en la base de datos) gestiona los siguientes atributos base:
 
-* `id`: Identificador único (INT, PK)
+* `id`: Identificador único (`INT`, `PK`)
+* `nombre`: Nombre del caballero (`VARCHAR(50)`)
+* `constelacion`: Constelación protectora, ej. Pegaso (`VARCHAR(50)`)
+* `rango`: Jerarquía dentro del Santuario, ej. Bronce / Oro (`VARCHAR(30)`)
+* `hp`: Puntos de vida máximos (`INT`)
+* `pts_ataque`: Valor de ataque estándar (`INT`)
+* `pts_especial`: Valor de daño de la técnica especial (`INT`)
+* `nombre_ataque`: Nombre del ataque estándar (`VARCHAR(100)`)
+* `tecnica_especial`: Nombre del ataque especial (`VARCHAR(100)`)
 
-* `nombre`: Nombre del caballero (VARCHAR50)\
-  `constelacion`: Pegaso (VARCHAR50)
-
-* `rango`: Bronce / Oro (VARCHAR30)
-
-* `hp`: Puntos de vida máximos (INT)
-
-* `pts_ataque`: Valor de ataque estándar (INT)
-
-* `pts_especial`: Valor de daño de la técnica especial (INT)
-
-* `nombre_ataque`: Nombre del ataque estándar (VARCHAR100)
-
-* `tecnica_especial`: Nombre del ataque especial (VARCHAR100)
+---
 
 ## 📋 Hitos de Desarrollo y Hoja de Ruta (Roadmap)
 
-### 🔴 Fase 1: Lógica del Sistema de Combate (Backend)
+### 🟢 Fase 1: Backend, Persistencia y Lógica de Combate
+- [x] Conexión JDBC (`ConexionBD`) y mapeo de la entidad `Caballero` desde MySQL mediante `CaballeroDAO`.
+- [x] Carga centralizada del catálogo en memoria (`GestorPartida`).
+- [x] Gestión de vida actual, turno a turno, cálculo de daño y resolución de combates (`CombateAuto` / `VentanaCombate`).
+- [ ] Implementación completa del sistema de cargas de energía para habilitar la `tecnica_especial`.
 
-* \[x\] Conexión y mapeo de la entidad `Caballero` desde la BD MySQL.
+### 🟢 Fase 2: Arquitectura GUI y Modos de Juego
+- [x] **Migración a Ventana Única (`VentanaPrincipal`):** Sustitución de la consola por una interfaz Swing unificada mediante `CardLayout`.
+- [x] **Desacoplamiento MVC:** Eliminación de dependencias gráficas en las capas de `logica` y `modelo`.
+- [x] **Modo Aleatorio Automático:** Selección automatizada de combatientes y escenario mediante `ModoAuto.DatosSimulacion`.
+- [x] **Modo Exhibición (Elección Manual):** Diálogo modal interactivo en `MainMenu` con renderizado optimizado (`ListCellRenderer`) mostrando nombre y constelación.
+- [ ] **Modo 12 Templos:** Progresión secuencial a través de las doce casas del Santuario.
 
-* \[ \] Implementación de atributos de combate temporales en la instancia (`vidaActual`, `cargasEspecial`).
+### 🟡 Fase 3: Mejoras Visuales en la Arena de Combate
+- [x] **Consola/Log de Combate Visual:** Área de texto integrada en `VentanaCombate` para narrar los eventos de cada turno.
+- [ ] **Barras de Vida Gráficas (`JProgressBar`):** Indicadores visuales dinámicos de HP para ambos combatientes.
+- [ ] **Recursos Multimedia:** Renderizado de fondos icónicos del Santuario y sprites pixelados para los combatientes.
 
-* \[ \] Mecánica de Ataque Especial:
+---
 
-  * Sistema de carga por turnos (acumulador de ataques estándar).
-
-  * Habilitación y ejecución del `atk_especial` al alcanzar el umbral necesario.
-
-* \[ \] Métodos de control de estado: `recibirDaño(int daño)`, `estaVivo()`, `cargarEspecial()`.
-
-* \[ \] Motor de combate (`CombatManager`): Bucle principal por turnos, orden de acción y resolución de daño.
-
-### 🟡 Fase 2: Modos de Juego (Flujo del Sistema)
-
-* \[ \] **Menú Principal (CLI / GUI):**
-
-  * **Modo Aleatorio:** Selección automatizada de Caballero 1, Caballero 2 y escenario mediante IDs aleatorios. Resolución/simulación de la pelea.
-
-  * **Modo Exhibición:** Selección manual de combatientes y del escenario de batalla a partir de la lista disponible.
-
-### 🟢 Fase 3: Interfaz Gráfica de Usuario (GUI)
-
-* \[ \] Diseño de la ventana de combate basada en 3 elementos principales:
-
-  1. **Fondo de Escenario:** Renderizado de 1 de los 7 fondos icónicos del universo Saint Seiya (Coliseo, 12 Casas, Hades, etc.).
-
-  2. **Sprites Combatientes:** Renderizado de PNGs pixelados para `Caballero 1` (izquierda) y `Caballero 2` (derecha).
-
-  3. **Consola/Log de Combate:** Área inferior de texto destinada a transmitir la salida de eventos y mensajes del sistema (reemplazo de `System.out.println`).
-
-* \[ \] Pantalla de Selección de Escenario y Combatientes en Modo Exhibición (utilizando mosaicos/reuniones de imágenes JPG de selector).
-
-## ⚙️ Portabilidad del Proyecto
+## ⚙️ Portabilidad y Ejecución del Proyecto
 
 Este proyecto está diseñado para ser totalmente ejecutable de forma local y offline:
 
 1. Clonar el repositorio.
-
-2. Ejecutar `docker compose up -d`.
-
-3. Importar el archivo `db.sql` a través de phpMyAdmin (`localhost:8081`).
-
-4. Compilar y ejecutar la aplicación Java desde cualquier IDE vinculando el conector MySQL.
+2. Ejecutar `docker compose up -d` para levantar los contenedores de MySQL y phpMyAdmin.
+3. Importar el archivo `db.sql` a través de phpMyAdmin (`http://localhost:8081`).
+4. Abrir el proyecto en cualquier IDE compatible con Java 17+, asegurándose de vincular la librería `mysql-connector-j-8.4.0.jar` al *Classpath*.
+5. Ejecutar **`Main.java`** para iniciar la aplicación gráfica.
