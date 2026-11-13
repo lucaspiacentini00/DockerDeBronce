@@ -11,37 +11,38 @@ public class VentanaPrincipal extends JFrame {
 
     public VentanaPrincipal() {
         setTitle("Saint Seiya: Sanctuary Battle");
-        setSize(850, 650);
+        setSize(1280, 720);
         setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
         setLocationRelativeTo(null);
 
-        // Inicializamos el CardLayout y el panel contenedor principal
         cardLayout = new CardLayout();
         panelContenedor = new JPanel(cardLayout);
 
-        // Instanciamos tu MainMenu pasándole la referencia de esta ventana
+        // 1. Menú Principal
         MainMenu panelMenu = new MainMenu(this);
-
-        // Añadimos el menú al contenedor con la clave "MENU"
         panelContenedor.add(panelMenu, "MENU");
 
-        add(panelContenedor);
+        // 2. Panel de Selección de Exhibición (El panel retro/arcade estilizado)
+        PanelSeleccionExhibicion panelSeleccion = new PanelSeleccionExhibicion(this);
+        panelContenedor.add(panelSeleccion, "SELECCION_EXHIBICION");
 
-        // Mostramos el menú al arrancar la aplicación
+        add(panelContenedor);
         cardLayout.show(panelContenedor, "MENU");
     }
 
-    // Cambiar de la vista del menú a la arena de combate
+    // Método para cambiar al panel de selección retro
+    public void cambiarASeleccionExhibicion() {
+        cardLayout.show(panelContenedor, "SELECCION_EXHIBICION");
+    }
+
+    // Método para cambiar a la arena de combate
     public void cambiarACartelCombate(Caballero jugador, Caballero rival, String escenario, boolean automatico) {
-        // Creamos el panel de combate y se lo pasamos al contenedor
         VentanaCombate panelCombate = new VentanaCombate(jugador, rival, escenario, automatico, this);
         panelContenedor.add(panelCombate, "COMBATE");
-
-        // Hacemos visible la "carta" del combate
         cardLayout.show(panelContenedor, "COMBATE");
     }
 
-    // Volver al menú principal desde el combate
+    // Volver al menú principal
     public void cambiarAMenu() {
         cardLayout.show(panelContenedor, "MENU");
     }
