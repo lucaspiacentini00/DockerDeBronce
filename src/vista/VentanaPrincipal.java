@@ -31,7 +31,7 @@ public class VentanaPrincipal extends JFrame {
         cardLayout.show(panelContenedor, "MENU");
     }
 
-    // Método para cambiar de la vista del menú a la arena de combate
+    // Cambiar de la vista del menú a la arena de combate
     public void cambiarACartelCombate(Caballero jugador, Caballero rival, String escenario, boolean automatico) {
         // Creamos el panel de combate y se lo pasamos al contenedor
         VentanaCombate panelCombate = new VentanaCombate(jugador, rival, escenario, automatico, this);
@@ -41,7 +41,7 @@ public class VentanaPrincipal extends JFrame {
         cardLayout.show(panelContenedor, "COMBATE");
     }
 
-    // Método para volver al menú principal desde el combate
+    // Volver al menú principal desde el combate
     public void cambiarAMenu() {
         cardLayout.show(panelContenedor, "MENU");
     }
