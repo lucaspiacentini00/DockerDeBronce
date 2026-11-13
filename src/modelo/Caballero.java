@@ -1,4 +1,4 @@
-package modelo; // Ajusta el paquete según la estructura de tu proyecto
+package modelo;
 
 public class Caballero {
 

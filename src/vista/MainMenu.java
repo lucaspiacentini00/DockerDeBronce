@@ -82,12 +82,14 @@ public class MainMenu extends JPanel {
 
         JPanel panelJugador = new JPanel(new FlowLayout());
         panelJugador.add(new JLabel("Elige tu Caballero:"));
-        JComboBox<Caballero> comboJugador = new JComboBox<>(catalogo.toArray(new Caballero[0])); // Punto extra corregido aquí
+        JComboBox<Caballero> comboJugador = new JComboBox<>(catalogo.toArray(new Caballero[0]));
+        comboJugador.setRenderer(crearRenderizadorCaballero());
         panelJugador.add(comboJugador);
 
         JPanel panelRival = new JPanel(new FlowLayout());
         panelRival.add(new JLabel("Elige tu Rival:"));
         JComboBox<Caballero> comboRival = new JComboBox<>(catalogo.toArray(new Caballero[0]));
+        comboRival.setRenderer(crearRenderizadorCaballero());
         if (catalogo.size() > 1) comboRival.setSelectedIndex(1);
         panelRival.add(comboRival);
 
@@ -137,5 +139,19 @@ public class MainMenu extends JPanel {
         boton.setFocusPainted(false);
         boton.setCursor(new Cursor(Cursor.HAND_CURSOR));
         return boton;
+    }
+
+    private ListCellRenderer<Object> crearRenderizadorCaballero() {
+        return new DefaultListCellRenderer() {
+            @Override
+            public Component getListCellRendererComponent(JList<?> list, Object value, int index, boolean isSelected, boolean cellHasFocus) {
+                super.getListCellRendererComponent(list, value, index, isSelected, cellHasFocus);
+                if (value instanceof Caballero) {
+                    Caballero c = (Caballero) value;
+                    setText(c.getNombre() + " (" + c.getConstelacion() + ")");
+                }
+                return this;
+            }
+        };
     }
 }
