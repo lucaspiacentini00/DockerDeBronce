@@ -95,6 +95,8 @@ La entidad `Caballero` (y su correspondiente tabla en la base de datos) gestiona
 - [x] **Consola/Log de Combate Visual:** Área de texto integrada en `VentanaCombate` para narrar los eventos de cada turno.
 - [ ] **Barras de Vida Gráficas (`JProgressBar`):** Indicadores visuales dinámicos de HP para ambos combatientes.
 - [ ] **Recursos Multimedia:** Renderizado de fondos icónicos del Santuario y sprites pixelados para los combatientes.
+- [ ] **Transformaciones Dinámicas en Combate**: Mecánica avanzada para que determinados caballeros cambien de forma (avatar y estadísticas) al ejecutar su ataque especial.
+- *Ejemplos planeados*: Seiya vistiendo temporalmente la Armadura de Oro de Sagitario o el anciano Dohko revelando su verdadera forma de caballero de oro de Libra. *(Requiere integración de nuevos sprites/avatares y ampliación de la lógica de turnos y estados).*
 
 ---
 
