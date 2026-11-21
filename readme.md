@@ -1,6 +1,6 @@
 # ⚔️ Saint Seiya: Tactical Turn-Based Combat
 
-Un sistema de combate interactivo por turnos desarrollado en **Java**, respaldado por una base de datos **MySQL** desplegada mediante contenedores **Docker** y administrada con **phpMyAdmin**, con una interfaz gráfica de escritorio moderna desarrollada bajo una arquitectura **MVC** de ventana única.
+Un sistema de combate interacivo por turnos desarrollado en **Java**, respaldado por una base de datos **MySQL** desplegada mediante contenedores **Docker** y administrada con **phpMyAdmin**, con una interfaz gráfica de escritorio moderna desarrollada bajo una arquitectura **MVC** de ventana única.
 
 ---
 
