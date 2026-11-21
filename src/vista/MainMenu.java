@@ -12,34 +12,44 @@ import java.net.URL;
 
 public class MainMenu extends JPanel {
 
-    private static final int ANCHO_TITULO_BASE = 480;
+    private static final int ANCHO_TITULO_BASE = 720;
+    private static final int ANCHO_BOTON_BASE = 540;
+    private static final int ALTO_BOTON_BASE = 165;
+    private static final int SEPARACION_CUADRICULA = 26;
+
+    private static final Color COLOR_FONDO_MENU = new Color(22, 23, 33);
+    private static final Color COLOR_FONDO_CABECERA = new Color(14, 15, 24);
+    private static final Color COLOR_FONDO_CUADRICULA = new Color(18, 20, 30);
+    private static final Color COLOR_FONDO_CELDA = new Color(27, 30, 44);
+    private static final Color COLOR_FONDO_CELDA_HOVER = new Color(36, 41, 60);
+    private static final Color COLOR_FONDO_CELDA_PULSADA = new Color(52, 44, 24);
+    private static final Color COLOR_DORADO = new Color(241, 196, 15);
+    private static final Color COLOR_BORDE_DORADO = new Color(218, 165, 32);
+    private static final Color COLOR_LINEA_CUADRICULA = new Color(110, 92, 42);
 
     private final VentanaPrincipal ventanaPrincipal;
     private final JLabel lblTitulo;
     private final JButton btnPantallaCompleta;
+    private final JPanel panelCentroExterior;
+    private final JPanel panelCuadricula;
+
     private Image imagenTituloOriginal;
     private int ultimoAnchoEscalado = -1;
 
-
-    private static final Color FONDO_BOTON = new Color(26, 30, 48);
-    private static final Color FONDO_BOTON_HOVER = new Color(42, 48, 76);
-    private static final Color DORADO_BORDE = new Color(218, 165, 32);
-    private static final Color DORADO_TEXTO = new Color(245, 200, 66);
-    private static final Color TEXTO_CLARO = new Color(235, 238, 245);
-
-    // Recibimos la ventana contenedora principal por constructor
     public MainMenu(VentanaPrincipal ventanaPrincipal) {
         this.ventanaPrincipal = ventanaPrincipal;
         setLayout(new BorderLayout());
-        setBackground(new Color(25, 25, 35));
+        setBackground(COLOR_FONDO_MENU);
 
-        // Panel superior con título centrado en el ancho total y botón arriba a la derecha
+        // Panel superior con título PNG centrado en el ancho total y botón arriba a la derecha
         JPanel panelTitulo = new JPanel(new BorderLayout());
-        panelTitulo.setBackground(new Color(15, 15, 25));
-        panelTitulo.setBorder(BorderFactory.createEmptyBorder(16, 20, 20, 20));
+        panelTitulo.setBackground(COLOR_FONDO_CABECERA);
+        panelTitulo.setBorder(BorderFactory.createCompoundBorder(
+                BorderFactory.createMatteBorder(0, 0, 2, 0, COLOR_LINEA_CUADRICULA),
+                BorderFactory.createEmptyBorder(10, 20, 12, 20)
+        ));
 
         lblTitulo = new JLabel("", SwingConstants.CENTER);
-        lblTitulo.setBorder(BorderFactory.createEmptyBorder(10, 0, 0, 0));
         panelTitulo.add(lblTitulo, BorderLayout.CENTER);
 
         btnPantallaCompleta = crearBotonEsquina(textoPantallaCompleta());
@@ -47,6 +57,7 @@ public class MainMenu extends JPanel {
             ventanaPrincipal.alternarPantallaCompleta();
             actualizarTextoPantallaCompleta();
             actualizarTituloPng(true);
+            refrescarCuadricula();
         });
 
         JPanel panelEsquinaDerecha = new JPanel(new FlowLayout(FlowLayout.RIGHT, 0, 0));
@@ -62,17 +73,36 @@ public class MainMenu extends JPanel {
 
         add(panelTitulo, BorderLayout.NORTH);
 
-        // Panel central con los botones principales (4 filas)
-        JPanel panelBotones = new JPanel(new GridLayout(4, 1, 15, 15));
-        panelBotones.setBackground(new Color(25, 25, 35));
-        panelBotones.setBorder(BorderFactory.createEmptyBorder(30, 80, 30, 80));
+        // Contenedor exterior centrado para que la cuadrícula tenga aspecto de marco definido
+        panelCentroExterior = new JPanel(new GridBagLayout());
+        panelCentroExterior.setBackground(COLOR_FONDO_MENU);
+        panelCentroExterior.setBorder(BorderFactory.createEmptyBorder(12, 26, 18, 26));
 
-        JButton btnAuto = crearBotonEstilizado("1. Modo Aleatorio Automático", true);
-        JButton btnExhibicion = crearBotonEstilizado("2. Modo Exhibición (Elección Manual)", true);
-        JButton btnTemplos = crearBotonEstilizado("3. Modo 12 Templos (Próximamente)", true);
-        JButton btnSalir = crearBotonEstilizado("0. Salir del Santuario", true);
+        panelCuadricula = new JPanel(new GridLayout(2, 2, SEPARACION_CUADRICULA, SEPARACION_CUADRICULA));
+        panelCuadricula.setBackground(COLOR_FONDO_CUADRICULA);
+        panelCuadricula.setBorder(BorderFactory.createCompoundBorder(
+                BorderFactory.createLineBorder(COLOR_BORDE_DORADO, 2),
+                BorderFactory.createEmptyBorder(18, 18, 18, 18)
+        ));
 
-        // --- 1. MODO AUTOMÁTICO (MODO NORMAL AUTOMATIZADO) ---
+        JButton btnAuto = crearBotonImagen(
+                "ModoRandomAutomatico.png",
+                "1. Modo Random Automático"
+        );
+        JButton btnExhibicion = crearBotonImagen(
+                "ModoExhibicion.png",
+                "2. Modo Exhibición"
+        );
+        JButton btnTemplos = crearBotonImagen(
+                "12Templos.png",
+                "3. 12 Templos (Próximamente)"
+        );
+        JButton btnSalir = crearBotonImagen(
+                "Salir.png",
+                "0. Salir del Sanctuario"
+        );
+
+        // --- 1. MODO AUTOMÁTICO ---
         btnAuto.addActionListener(e -> {
             ConfiguracionCombate config = ConfiguracionCombate.generarAutomatico();
 
@@ -92,18 +122,21 @@ public class MainMenu extends JPanel {
         // --- 2. MODO EXHIBICIÓN ---
         btnExhibicion.addActionListener(e -> ventanaPrincipal.cambiarASeleccionExhibicion());
 
+        // --- 3. 12 TEMPLOS ---
         btnTemplos.addActionListener(e ->
                 JOptionPane.showMessageDialog(this, "El camino a las 12 Casas aún está cerrado...", "Aviso", JOptionPane.INFORMATION_MESSAGE)
         );
 
+        // --- 0. SALIR ---
         btnSalir.addActionListener(e -> System.exit(0));
 
-        panelBotones.add(btnAuto);
-        panelBotones.add(btnExhibicion);
-        panelBotones.add(btnTemplos);
-        panelBotones.add(btnSalir);
+        panelCuadricula.add(btnAuto);
+        panelCuadricula.add(btnExhibicion);
+        panelCuadricula.add(btnTemplos);
+        panelCuadricula.add(btnSalir);
 
-        add(panelBotones, BorderLayout.CENTER);
+        panelCentroExterior.add(panelCuadricula);
+        add(panelCentroExterior, BorderLayout.CENTER);
 
         actualizarTituloPng(true);
 
@@ -112,11 +145,13 @@ public class MainMenu extends JPanel {
             public void componentShown(ComponentEvent e) {
                 actualizarTextoPantallaCompleta();
                 actualizarTituloPng(false);
+                refrescarCuadricula();
             }
 
             @Override
             public void componentResized(ComponentEvent e) {
                 actualizarTituloPng(false);
+                refrescarCuadricula();
             }
         });
     }
@@ -125,6 +160,162 @@ public class MainMenu extends JPanel {
     public void doLayout() {
         super.doLayout();
         actualizarTituloPng(false);
+    }
+
+    private float getFactorEscalaMenu() {
+        float factor = ventanaPrincipal != null ? ventanaPrincipal.getFactorEscaladoActual() : 1.0f;
+        return Math.max(0.85f, Math.min(1.45f, factor));
+    }
+
+    private int calcularAnchoCeldaSeguro() {
+        float factor = getFactorEscalaMenu();
+        int anchoDeseado = Math.round(ANCHO_BOTON_BASE * factor);
+
+        int anchoContenedor = panelCentroExterior != null ? panelCentroExterior.getWidth() : 0;
+        if (anchoContenedor <= 0 && ventanaPrincipal != null) {
+            anchoContenedor = ventanaPrincipal.getWidth();
+        }
+
+        if (anchoContenedor > 0) {
+            // Reservamos márgenes laterales, bordes y separación entre las 2 columnas
+            int espacioDisponible = anchoContenedor - 120 - SEPARACION_CUADRICULA;
+            int maxPorColumna = Math.max(220, espacioDisponible / 2);
+            anchoDeseado = Math.min(anchoDeseado, maxPorColumna);
+        }
+
+        return anchoDeseado;
+    }
+
+    private int calcularAltoCeldaSeguro() {
+        float factor = getFactorEscalaMenu();
+        int altoDeseado = Math.round(ALTO_BOTON_BASE * factor);
+
+        int altoContenedor = panelCentroExterior != null ? panelCentroExterior.getHeight() : 0;
+        if (altoContenedor > 0) {
+            int espacioDisponible = altoContenedor - 100 - SEPARACION_CUADRICULA;
+            int maxPorFila = Math.max(80, espacioDisponible / 2);
+            altoDeseado = Math.min(altoDeseado, maxPorFila);
+        }
+
+        return altoDeseado;
+    }
+
+    private void refrescarCuadricula() {
+        if (panelCuadricula != null) {
+            panelCuadricula.revalidate();
+            panelCuadricula.repaint();
+        }
+    }
+
+    private JButton crearBotonImagen(String nombreArchivoPng, String textoRespaldo) {
+        Image imagenOriginal = cargarImagenBoton(nombreArchivoPng);
+        double ratioOriginal = (imagenOriginal != null && imagenOriginal.getWidth(null) > 0 && imagenOriginal.getHeight(null) > 0)
+                ? (double) imagenOriginal.getHeight(null) / imagenOriginal.getWidth(null)
+                : 0.20;
+
+        JButton boton = new JButton() {
+            @Override
+            public Dimension getPreferredSize() {
+                return new Dimension(calcularAnchoCeldaSeguro(), calcularAltoCeldaSeguro());
+            }
+
+            @Override
+            public Dimension getMinimumSize() {
+                return getPreferredSize();
+            }
+
+            @Override
+            protected void paintComponent(Graphics g) {
+                Graphics2D g2 = (Graphics2D) g.create();
+                g2.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BILINEAR);
+                g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+
+                int w = getWidth();
+                int h = getHeight();
+
+                // Celda de cuadrícula definida sin destellos blancos al pulsar
+                Color fondoCelda = getModel().isPressed()
+                        ? COLOR_FONDO_CELDA_PULSADA
+                        : (getModel().isRollover() ? COLOR_FONDO_CELDA_HOVER : COLOR_FONDO_CELDA);
+                g2.setColor(fondoCelda);
+                g2.fillRect(0, 0, w, h);
+
+                // Borde interno de celda para reforzar la cuadrícula
+                g2.setColor(getModel().isRollover() || getModel().isPressed() ? COLOR_DORADO : COLOR_LINEA_CUADRICULA);
+                g2.drawRect(0, 0, w - 1, h - 1);
+
+                if (imagenOriginal != null) {
+                    float zoomHover = getModel().isRollover() ? 1.05f : 1.0f;
+                    int maxW = Math.max(20, Math.round((w - 24) * zoomHover));
+                    int maxH = Math.max(20, Math.round((h - 14) * zoomHover));
+
+                    int drawW = maxW;
+                    int drawH = (int) Math.round(drawW * ratioOriginal);
+
+                    if (drawH > maxH) {
+                        drawH = maxH;
+                        drawW = (int) Math.round(drawH / ratioOriginal);
+                    }
+
+                    int x = (w - drawW) / 2;
+                    int y = (h - drawH) / 2 + (getModel().isPressed() ? 2 : 0);
+
+                    g2.drawImage(imagenOriginal, x, y, drawW, drawH, this);
+                } else {
+                    g2.setColor(COLOR_DORADO);
+                    g2.setFont(new Font("Monospaced", Font.BOLD, 14));
+                    FontMetrics fm = g2.getFontMetrics();
+                    int tx = (w - fm.stringWidth(textoRespaldo)) / 2;
+                    int ty = (h - fm.getHeight()) / 2 + fm.getAscent();
+                    g2.drawString(textoRespaldo, tx, ty);
+                }
+
+                g2.dispose();
+            }
+        };
+
+        boton.setBorderPainted(false);
+        boton.setContentAreaFilled(false);
+        boton.setFocusPainted(false);
+        boton.setOpaque(false);
+        boton.setCursor(new Cursor(Cursor.HAND_CURSOR));
+        boton.setPreferredSize(new Dimension(ANCHO_BOTON_BASE, ALTO_BOTON_BASE));
+
+        return boton;
+    }
+
+    private Image cargarImagenBoton(String nombreArchivoPng) {
+        String[] rutasClasspath = {
+                "/recursos/botones/" + nombreArchivoPng,
+                "/botones/" + nombreArchivoPng
+        };
+        for (String ruta : rutasClasspath) {
+            URL url = getClass().getResource(ruta);
+            if (url != null) {
+                try {
+                    return ImageIO.read(url);
+                } catch (Exception ignored) {
+                }
+            }
+        }
+
+        String[] rutasArchivo = {
+                "recursos/botones/" + nombreArchivoPng,
+                "src/main/resources/recursos/botones/" + nombreArchivoPng,
+                "src/main/resources/botones/" + nombreArchivoPng,
+                "botones/" + nombreArchivoPng
+        };
+        for (String ruta : rutasArchivo) {
+            File archivo = new File(ruta);
+            if (archivo.exists() && archivo.isFile()) {
+                try {
+                    return ImageIO.read(archivo);
+                } catch (Exception ignored) {
+                }
+            }
+        }
+
+        return null;
     }
 
     private Image cargarImagenTitulo() {
@@ -172,15 +363,14 @@ public class MainMenu extends JPanel {
         if (original == null) {
             lblTitulo.setIcon(null);
             lblTitulo.setText("SAINT SEIYA - Sanctuary Battle");
-            lblTitulo.setForeground(new Color(241, 196, 15));
+            lblTitulo.setForeground(COLOR_DORADO);
             lblTitulo.setFont(new Font("Monospaced", Font.BOLD, 22));
             ultimoAnchoEscalado = -1;
             return;
         }
 
-        float factor = ventanaPrincipal != null ? ventanaPrincipal.getFactorEscaladoActual() : 1.0f;
-        float factorTitulo = Math.max(0.75f, Math.min(1.5f, factor));
-        int anchoDeseado = Math.round(ANCHO_TITULO_BASE * factorTitulo);
+        float anchoDeseadoFloat = ANCHO_TITULO_BASE * getFactorEscalaMenu();
+        int anchoDeseado = Math.round(anchoDeseadoFloat);
 
         if (!forzar && anchoDeseado == ultimoAnchoEscalado && lblTitulo.getIcon() != null) {
             return;
@@ -212,70 +402,13 @@ public class MainMenu extends JPanel {
         JButton boton = new JButton(texto);
         boton.setFont(new Font("Monospaced", Font.BOLD, 11));
         boton.setBackground(new Color(35, 38, 56));
-        boton.setForeground(new Color(241, 196, 15));
+        boton.setForeground(COLOR_DORADO);
         boton.setFocusPainted(false);
         boton.setBorder(BorderFactory.createCompoundBorder(
-                BorderFactory.createLineBorder(new Color(218, 165, 32), 1),
+                BorderFactory.createLineBorder(COLOR_BORDE_DORADO, 1),
                 BorderFactory.createEmptyBorder(5, 9, 5, 9)
         ));
         boton.setCursor(new Cursor(Cursor.HAND_CURSOR));
         return boton;
-    }
-
-    private JButton crearBotonEstilizado(String texto, boolean destacado) {
-        JButton boton = new JButton(texto);
-        boton.setFont(new Font("Monospaced", Font.BOLD, 15));
-        boton.setBackground(destacado ? new Color(34, 42, 68) : FONDO_BOTON);
-        boton.setForeground(destacado ? DORADO_TEXTO : TEXTO_CLARO);
-        boton.setFocusPainted(false);
-        boton.setContentAreaFilled(true);
-        boton.setCursor(new Cursor(Cursor.HAND_CURSOR));
-        boton.setPreferredSize(new Dimension(420, 52));
-
-        Color colorBordeNormal = destacado ? DORADO_BORDE : new Color(95, 85, 50);
-        Color fondoNormal = destacado ? new Color(34, 42, 68) : FONDO_BOTON;
-        Color fondoPulsado = new Color(180, 135, 25);
-        boton.setBorder(crearBordeBoton(colorBordeNormal));
-
-        boton.addMouseListener(new java.awt.event.MouseAdapter() {
-            @Override
-            public void mouseEntered(java.awt.event.MouseEvent e) {
-                if (!boton.isEnabled()) return;
-                boton.setBackground(FONDO_BOTON_HOVER);
-                boton.setForeground(DORADO_TEXTO);
-                boton.setBorder(crearBordeBoton(DORADO_BORDE));
-            }
-
-            @Override
-            public void mouseExited(java.awt.event.MouseEvent e) {
-                boton.setBackground(destacado ? new Color(34, 42, 68) : FONDO_BOTON);
-                boton.setForeground(destacado ? DORADO_TEXTO : TEXTO_CLARO);
-                boton.setBorder(crearBordeBoton(colorBordeNormal));
-            }
-
-            @Override
-            public void mousePressed(java.awt.event.MouseEvent e) {
-                if (!boton.isEnabled()) return;
-                boton.setBackground(fondoPulsado);
-                boton.setForeground(Color.BLACK);
-            }
-
-            @Override
-            public void mouseReleased(java.awt.event.MouseEvent e) {
-                if (!boton.isEnabled()) return;
-                boolean dentro = boton.contains(e.getPoint());
-                boton.setBackground(dentro ? FONDO_BOTON_HOVER : fondoNormal);
-                boton.setForeground(dentro ? DORADO_TEXTO : (destacado ? DORADO_TEXTO : TEXTO_CLARO));
-            }
-        });
-
-        return boton;
-    }
-
-    private javax.swing.border.Border crearBordeBoton(Color colorLinea) {
-        return BorderFactory.createCompoundBorder(
-                BorderFactory.createLineBorder(colorLinea, 1),
-                BorderFactory.createEmptyBorder(10, 18, 10, 18)
-        );
     }
 }
