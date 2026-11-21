@@ -15,6 +15,11 @@ import java.net.URL;
 
 public class PanelSeleccionExhibicion extends JPanel {
 
+    private static final int ANCHO_AVATAR_BASE = 150;
+    private static final int ALTO_AVATAR_BASE = 200;
+    private static final int ANCHO_ESCENARIO_BASE = 280;
+    private static final int ALTO_ESCENARIO_BASE = 200;
+
     private final VentanaPrincipal ventanaPrincipal;
 
     private final JComboBox<Caballero> comboJugador1;
@@ -30,6 +35,10 @@ public class PanelSeleccionExhibicion extends JPanel {
     private JLabel lblAvatarJ1;
     private JLabel lblPreviewEscenario;
     private JLabel lblAvatarJ2;
+
+    private Image imagenAvatarJ1Original;
+    private Image imagenAvatarJ2Original;
+    private Image imagenEscenarioOriginal;
 
     public PanelSeleccionExhibicion(VentanaPrincipal ventanaPrincipal) {
         this.ventanaPrincipal = ventanaPrincipal;
@@ -134,9 +143,9 @@ public class PanelSeleccionExhibicion extends JPanel {
         panelVistaPrevia.setBackground(COLOR_PANEL);
         panelVistaPrevia.setBorder(BorderFactory.createEmptyBorder(8, 12, 6, 12));
 
-        lblAvatarJ1 = crearCajaPreview(150, 200, "AVATAR J1");
-        lblPreviewEscenario = crearCajaPreview(280, 200, "ESCENARIO");
-        lblAvatarJ2 = crearCajaPreview(150, 200, "AVATAR J2");
+        lblAvatarJ1 = crearCajaPreview(ANCHO_AVATAR_BASE, ALTO_AVATAR_BASE, "AVATAR J1");
+        lblPreviewEscenario = crearCajaPreview(ANCHO_ESCENARIO_BASE, ALTO_ESCENARIO_BASE, "ESCENARIO");
+        lblAvatarJ2 = crearCajaPreview(ANCHO_AVATAR_BASE, ALTO_AVATAR_BASE, "AVATAR J2");
 
         panelVistaPrevia.add(lblAvatarJ1);
         panelVistaPrevia.add(lblPreviewEscenario);
@@ -150,11 +159,11 @@ public class PanelSeleccionExhibicion extends JPanel {
         gbcInterno.fill = GridBagConstraints.BOTH;
         panelContenedorOpciones.add(panelVistaPrevia, gbcInterno);
 
-        comboJugador1.addActionListener(e -> actualizarVistaPrevia());
-        comboJugador2.addActionListener(e -> actualizarVistaPrevia());
-        comboEscenario.addActionListener(e -> actualizarVistaPrevia());
+        comboJugador1.addActionListener(e -> recargarYActualizarVistaPrevia());
+        comboJugador2.addActionListener(e -> recargarYActualizarVistaPrevia());
+        comboEscenario.addActionListener(e -> recargarYActualizarVistaPrevia());
 
-        actualizarVistaPrevia();
+        recargarYActualizarVistaPrevia();
 
         // Añadimos la caja central haciendo que ocupe y escale en alto y ancho
         gbc.gridx = 0;
@@ -201,6 +210,12 @@ public class PanelSeleccionExhibicion extends JPanel {
         });
     }
 
+    @Override
+    public void doLayout() {
+        super.doLayout();
+        actualizarEscalaVistaPrevia();
+    }
+
     private JLabel crearCajaPreview(int ancho, int alto, String titulo) {
         JLabel label = new JLabel(titulo, SwingConstants.CENTER);
         label.setPreferredSize(new Dimension(ancho, alto));
@@ -212,23 +227,43 @@ public class PanelSeleccionExhibicion extends JPanel {
         return label;
     }
 
-    private void actualizarVistaPrevia() {
+    private void recargarYActualizarVistaPrevia() {
         Caballero j1 = (Caballero) comboJugador1.getSelectedItem();
         Caballero j2 = (Caballero) comboJugador2.getSelectedItem();
         Escenario esc = (Escenario) comboEscenario.getSelectedItem();
 
-        pintarImagenEnLabel(lblAvatarJ1, j1 != null ? cargarAvatarCaballero(j1) : null, 150, 200, j1 != null ? j1.getNombre() : "J1");
-        pintarImagenEnLabel(lblAvatarJ2, j2 != null ? cargarAvatarCaballero(j2) : null, 150, 200, j2 != null ? j2.getNombre() : "J2");
+        imagenAvatarJ1Original = j1 != null ? cargarAvatarCaballero(j1) : null;
+        imagenAvatarJ2Original = j2 != null ? cargarAvatarCaballero(j2) : null;
 
         String codigoEsc = null;
         if (esc != null && esc.getArchivoImagen() != null) {
             codigoEsc = esc.getArchivoImagen().replace(".jpg", "").replace(".png", "");
         }
+        imagenEscenarioOriginal = codigoEsc != null ? cargarFondoEscenario(codigoEsc) : null;
+
+        actualizarEscalaVistaPrevia();
+    }
+
+    private void actualizarEscalaVistaPrevia() {
+        float factor = ventanaPrincipal != null ? ventanaPrincipal.getFactorEscaladoActual() : 1.0f;
+        float factorPreview = Math.max(0.85f, Math.min(1.5f, factor));
+
+        int anchoAvatar = Math.round(ANCHO_AVATAR_BASE * factorPreview);
+        int altoAvatar = Math.round(ALTO_AVATAR_BASE * factorPreview);
+        int anchoEscenario = Math.round(ANCHO_ESCENARIO_BASE * factorPreview);
+        int altoEscenario = Math.round(ALTO_ESCENARIO_BASE * factorPreview);
+
+        Caballero j1 = (Caballero) comboJugador1.getSelectedItem();
+        Caballero j2 = (Caballero) comboJugador2.getSelectedItem();
+        Escenario esc = (Escenario) comboEscenario.getSelectedItem();
+
+        pintarImagenEnLabel(lblAvatarJ1, imagenAvatarJ1Original, anchoAvatar, altoAvatar, j1 != null ? j1.getNombre() : "J1");
+        pintarImagenEnLabel(lblAvatarJ2, imagenAvatarJ2Original, anchoAvatar, altoAvatar, j2 != null ? j2.getNombre() : "J2");
         pintarImagenEnLabel(
                 lblPreviewEscenario,
-                codigoEsc != null ? cargarFondoEscenario(codigoEsc) : null,
-                280,
-                200,
+                imagenEscenarioOriginal,
+                anchoEscenario,
+                altoEscenario,
                 esc != null && esc.getNombre() != null ? esc.getNombre() : "ESCENARIO"
         );
     }

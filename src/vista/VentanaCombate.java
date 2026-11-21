@@ -61,6 +61,7 @@ public class VentanaCombate extends JPanel {
     private JLabel lblInfoDer;
     private JLabel lblEstadoTurno;
     private JTextArea areaRegistro;
+    private JScrollPane scrollRegistro;
     private JButton btnAtaqueBasico;
     private JButton btnDefender;
     private JButton btnAtaqueEspecial;
@@ -92,6 +93,21 @@ public class VentanaCombate extends JPanel {
 
         registrarEvento("¡Comienza el combate entre " + caballeroIzq.getNombre() + " y " + caballeroDer.getNombre() + "!");
         iniciarFlujoCombate();
+    }
+
+    @Override
+    public void doLayout() {
+        super.doLayout();
+        actualizarEscalaCronica();
+    }
+
+    private void actualizarEscalaCronica() {
+        if (scrollRegistro == null) {
+            return;
+        }
+        float factor = ventanaPrincipal != null ? ventanaPrincipal.getFactorEscaladoActual() : 1.0f;
+        int altoCronica = Math.max(76, Math.round(82 * Math.max(0.9f, Math.min(1.55f, factor))));
+        scrollRegistro.setPreferredSize(new Dimension(0, altoCronica));
     }
 
     private void cargarRecursosVisuales() {
@@ -177,7 +193,7 @@ public class VentanaCombate extends JPanel {
         panelInferior.setBackground(new Color(15, 15, 25));
         panelInferior.setBorder(BorderFactory.createEmptyBorder(4, 12, 10, 12));
 
-        JPanel panelControles = new JPanel(new FlowLayout(FlowLayout.CENTER, 14, 6));
+        panelControles = new JPanel(new FlowLayout(FlowLayout.CENTER, 14, 6));
         panelControles.setBackground(new Color(25, 25, 40));
         panelControles.setBorder(BorderFactory.createLineBorder(COLOR_DORADO, 1));
 
@@ -211,8 +227,7 @@ public class VentanaCombate extends JPanel {
 
         panelControles.add(btnVolverMenu);
 
-        // <--- SUSTITUIR LA CREACIÓN DE areaRegistro Y scrollRegistro EN construirInterfaz()
-        areaRegistro = new JTextArea(3, 50);
+        areaRegistro = new JTextArea(4, 50);
         areaRegistro.setEditable(false);
         areaRegistro.setLineWrap(true);
         areaRegistro.setWrapStyleWord(true);
@@ -229,10 +244,11 @@ public class VentanaCombate extends JPanel {
                 new Font("Monospaced", Font.BOLD, 11), COLOR_DORADO
         );
 
-        JScrollPane scrollRegistro = new JScrollPane(areaRegistro);
+        scrollRegistro = new JScrollPane(areaRegistro);
         scrollRegistro.setBackground(new Color(18, 20, 32));
         scrollRegistro.getViewport().setBackground(new Color(18, 20, 32));
         scrollRegistro.setBorder(bordeCronica);
+        actualizarEscalaCronica();
 
         panelInferior.add(panelControles, BorderLayout.NORTH);
         panelInferior.add(scrollRegistro, BorderLayout.CENTER);
@@ -392,8 +408,8 @@ public class VentanaCombate extends JPanel {
         return AccionTurno.BASICO;
     }
 
-    private void ejecutarAccion(Caballero atacante, Caballero defensor, boolean objetivoEsDerecha, AccionTurno accion) {
-        boolean atacanteEsIzq = (atacante == caballeroIzq);
+    private void ejecutarAccion(Caballero atacante, Caballero defensor, boolean atacanteEsIzq, AccionTurno accion) {
+        boolean objetivoEsDerecha = atacanteEsIzq;
 
         if (accion == AccionTurno.DEFENDER) {
             if (atacanteEsIzq) {
@@ -489,7 +505,6 @@ public class VentanaCombate extends JPanel {
     }
 
     private void actualizarControlesManuales() {
-        // <--- AJUSTAR EN actualizarControlesManuales()
         if (modoAutomatico) {
             return;
         }
@@ -575,13 +590,19 @@ public class VentanaCombate extends JPanel {
             // 2. Escalado proporcional de sprites 300x400 según tamaño de la arena
             double escalaAncho = anchoPanel / (double) ANCHO_BASE_FONDO;
             double escalaAlto = altoPanel / (double) ALTO_BASE_FONDO;
-            double escala = Math.max(0.45, Math.min(1.25, Math.min(escalaAncho, escalaAlto)));
+            double escala = Math.max(0.45, Math.min(1.75, Math.min(escalaAncho, escalaAlto)));
 
             int spriteW = (int) Math.round(ANCHO_SPRITE * escala);
             int spriteH = (int) Math.round(ALTO_SPRITE * escala);
 
+            if (spriteH > altoPanel - 44) {
+                double ajusteAlto = Math.max(0.35, (altoPanel - 44) / (double) ALTO_SPRITE);
+                spriteH = (int) Math.round(ALTO_SPRITE * ajusteAlto);
+                spriteW = (int) Math.round(ANCHO_SPRITE * ajusteAlto);
+            }
+
             int margenX = Math.max(24, (int) Math.round(120 * escalaAncho));
-            int posY = Math.max(16, (altoPanel - spriteH) / 2);
+            int posY = Math.max(20, (altoPanel - spriteH) / 2);
 
             int xIzq = margenX;
             int xDer = Math.max(xIzq + spriteW + 20, anchoPanel - margenX - spriteW);
