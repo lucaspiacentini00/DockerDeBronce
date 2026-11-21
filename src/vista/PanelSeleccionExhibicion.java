@@ -15,10 +15,10 @@ import java.net.URL;
 
 public class PanelSeleccionExhibicion extends JPanel {
 
-    private static final int ANCHO_AVATAR_BASE = 150;
-    private static final int ALTO_AVATAR_BASE = 200;
-    private static final int ANCHO_ESCENARIO_BASE = 280;
-    private static final int ALTO_ESCENARIO_BASE = 200;
+    private static final int ANCHO_AVATAR_BASE = 200;
+    private static final int ALTO_AVATAR_BASE = 250;
+    private static final int ANCHO_ESCENARIO_BASE = 300;
+    private static final int ALTO_ESCENARIO_BASE = 220;
 
     private final VentanaPrincipal ventanaPrincipal;
 
