@@ -15,10 +15,10 @@ import java.net.URL;
 
 public class PanelSeleccionExhibicion extends JPanel {
 
-    private static final int ANCHO_AVATAR_BASE = 200;
-    private static final int ALTO_AVATAR_BASE = 250;
-    private static final int ANCHO_ESCENARIO_BASE = 300;
-    private static final int ALTO_ESCENARIO_BASE = 220;
+    private static final int ANCHO_AVATAR_BASE = 250;
+    private static final int ALTO_AVATAR_BASE = 300;
+    private static final int ANCHO_ESCENARIO_BASE = 400;
+    private static final int ALTO_ESCENARIO_BASE = 260;
 
     private final VentanaPrincipal ventanaPrincipal;
 
@@ -31,6 +31,9 @@ public class PanelSeleccionExhibicion extends JPanel {
     private final Color COLOR_PANEL = new Color(25, 25, 40);
     private final Color COLOR_DORADO = new Color(218, 165, 32);
     private final Color COLOR_TEXTO = new Color(240, 240, 240);
+    private final Color COLOR_BORDE_FINO_J1 = new Color(90, 175, 255);
+    private final Color COLOR_BORDE_FINO_J2 = new Color(240, 90, 90);
+    private final Color COLOR_BORDE_PANEL = new Color(140, 110, 40);
 
     private JLabel lblAvatarJ1;
     private JLabel lblPreviewEscenario;
@@ -61,13 +64,13 @@ public class PanelSeleccionExhibicion extends JPanel {
         gbc.fill = GridBagConstraints.HORIZONTAL;
         add(lblTitulo, gbc);
 
-        // Caja central (fila 1): crece con el tamaño de la ventana
+        // Caja central (fila 1): crece con el tamaño de la ventana con borde fino
         JPanel panelContenedorOpciones = new JPanel(new GridBagLayout());
         panelContenedorOpciones.setBackground(COLOR_PANEL);
 
-        Border bordeLinea = BorderFactory.createLineBorder(COLOR_DORADO, 2);
+        Border bordeLineaPanel = BorderFactory.createLineBorder(COLOR_BORDE_PANEL, 1);
         TitledBorder bordeTitulo = BorderFactory.createTitledBorder(
-                bordeLinea, " CONFIGURACIÓN DE BATALLA ",
+                bordeLineaPanel, " CONFIGURACIÓN DE BATALLA ",
                 TitledBorder.CENTER, TitledBorder.TOP,
                 new Font("Monospaced", Font.BOLD, 14), COLOR_DORADO
         );
@@ -138,18 +141,21 @@ public class PanelSeleccionExhibicion extends JPanel {
         gbcInterno.weightx = 1.0;
         panelContenedorOpciones.add(comboEscenario, gbcInterno);
 
-        // Fila 3: Vista previa de avatares y escenario
+        // Fila 3: Vista previa de avatares y escenario con borde fino alrededor del panel
         JPanel panelVistaPrevia = new JPanel(new GridLayout(1, 3, 14, 0));
         panelVistaPrevia.setBackground(COLOR_PANEL);
-        panelVistaPrevia.setBorder(BorderFactory.createEmptyBorder(8, 12, 6, 12));
+        panelVistaPrevia.setBorder(BorderFactory.createCompoundBorder(
+                BorderFactory.createLineBorder(COLOR_BORDE_PANEL, 1),
+                BorderFactory.createEmptyBorder(8, 12, 8, 12)
+        ));
 
-        lblAvatarJ1 = crearCajaPreview(ANCHO_AVATAR_BASE, ALTO_AVATAR_BASE, "AVATAR J1");
-        lblPreviewEscenario = crearCajaPreview(ANCHO_ESCENARIO_BASE, ALTO_ESCENARIO_BASE, "ESCENARIO");
-        lblAvatarJ2 = crearCajaPreview(ANCHO_AVATAR_BASE, ALTO_AVATAR_BASE, "AVATAR J2");
+        lblAvatarJ1 = crearEtiquetaImagen(BorderFactory.createLineBorder(COLOR_BORDE_FINO_J1, 2));
+        lblPreviewEscenario = crearEtiquetaImagen(BorderFactory.createLineBorder(COLOR_DORADO, 1));
+        lblAvatarJ2 = crearEtiquetaImagen(BorderFactory.createLineBorder(COLOR_BORDE_FINO_J2, 2));
 
-        panelVistaPrevia.add(lblAvatarJ1);
-        panelVistaPrevia.add(lblPreviewEscenario);
-        panelVistaPrevia.add(lblAvatarJ2);
+        panelVistaPrevia.add(envolverCentrado(lblAvatarJ1));
+        panelVistaPrevia.add(envolverCentrado(lblPreviewEscenario));
+        panelVistaPrevia.add(envolverCentrado(lblAvatarJ2));
 
         gbcInterno.gridy = 3;
         gbcInterno.gridx = 0;
@@ -216,14 +222,20 @@ public class PanelSeleccionExhibicion extends JPanel {
         actualizarEscalaVistaPrevia();
     }
 
-    private JLabel crearCajaPreview(int ancho, int alto, String titulo) {
-        JLabel label = new JLabel(titulo, SwingConstants.CENTER);
-        label.setPreferredSize(new Dimension(ancho, alto));
+    private JPanel envolverCentrado(JLabel etiqueta) {
+        JPanel wrapper = new JPanel(new GridBagLayout());
+        wrapper.setBackground(COLOR_PANEL);
+        wrapper.add(etiqueta);
+        return wrapper;
+    }
+
+    private JLabel crearEtiquetaImagen(Border bordeFino) {
+        JLabel label = new JLabel("", SwingConstants.CENTER);
         label.setForeground(COLOR_TEXTO);
         label.setFont(new Font("Monospaced", Font.BOLD, 11));
         label.setOpaque(true);
         label.setBackground(new Color(18, 20, 32));
-        label.setBorder(BorderFactory.createLineBorder(COLOR_DORADO, 2));
+        label.setBorder(bordeFino);
         return label;
     }
 
@@ -269,6 +281,11 @@ public class PanelSeleccionExhibicion extends JPanel {
     }
 
     private void pintarImagenEnLabel(JLabel label, Image imagen, int ancho, int alto, String textoRespaldo) {
+        Dimension tamImagen = new Dimension(ancho, alto);
+        label.setPreferredSize(tamImagen);
+        label.setMinimumSize(tamImagen);
+        label.setMaximumSize(tamImagen);
+
         if (imagen != null) {
             Image escalada = imagen.getScaledInstance(ancho, alto, Image.SCALE_SMOOTH);
             label.setIcon(new ImageIcon(escalada));
