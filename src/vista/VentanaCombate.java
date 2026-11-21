@@ -1,5 +1,6 @@
 package vista;
 
+import dao.SantuarioDAO;
 import modelo.Caballero;
 
 import javax.imageio.ImageIO;
@@ -27,6 +28,7 @@ public class VentanaCombate extends JPanel {
     private final Caballero caballeroDer;
     private final String codigoEscenario;
     private final boolean modoAutomatico;
+    private final SantuarioDAO santuarioDAO = new SantuarioDAO();
 
     // Colores temáticos Saint Seiya Retro
     private final Color COLOR_PANEL = new Color(20, 22, 36, 225);
@@ -47,6 +49,7 @@ public class VentanaCombate extends JPanel {
     private boolean defendiendoDer = false;
     private boolean turnoJugadorIzq = true;
     private boolean combateTerminado = false;
+    private boolean resultadoGuardado = false;
 
     // Imágenes cargadas
     private BufferedImage imagenFondo;
@@ -474,10 +477,49 @@ public class VentanaCombate extends JPanel {
             combateTerminado = true;
             detenerTimer();
             actualizarControlesManuales();
-            String ganador = psDer <= 0 ? caballeroIzq.getNombre() : caballeroDer.getNombre();
-            lblEstadoTurno.setText("¡Victoria de " + ganador + "!");
-            registrarEvento("★ ¡" + ganador + " gana el combate!");
+
+            Caballero ganador = psDer <= 0 ? caballeroIzq : caballeroDer;
+            Caballero perdedor = psDer <= 0 ? caballeroDer : caballeroIzq;
+
+            lblEstadoTurno.setText("¡Victoria de " + ganador.getNombre() + "!");
+            registrarEvento("★ ¡" + ganador.getNombre() + " gana el combate!");
+
+            guardarResultadoTransaccional(ganador, perdedor);
         }
+    }
+
+    private void guardarResultadoTransaccional(Caballero ganador, Caballero perdedor) {
+        if (resultadoGuardado) {
+            return;
+        }
+        resultadoGuardado = true;
+
+        SwingWorker<Boolean, Void> worker = new SwingWorker<>() {
+            @Override
+            protected Boolean doInBackground() {
+                return santuarioDAO.registrarCombateTransaccional(
+                        ganador.getId(),
+                        perdedor.getId(),
+                        codigoEscenario
+                );
+            }
+
+            @Override
+            protected void done() {
+                try {
+                    boolean ok = get();
+                    if (ok) {
+                        registrarEvento("💾 Transacción confirmada (COMMIT): combate registrado y estadísticas actualizadas.");
+                    } else {
+                        registrarEvento("⚠ Error al guardar combate: transacción revertida (ROLLBACK).");
+                    }
+                } catch (Exception ex) {
+                    ex.printStackTrace();
+                    registrarEvento("⚠ Error al confirmar la transacción en BD.");
+                }
+            }
+        };
+        worker.execute();
     }
 
     private void incrementarRachaBasicos(boolean esIzquierda) {
