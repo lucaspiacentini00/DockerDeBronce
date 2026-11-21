@@ -1,50 +1,61 @@
 package vista;
 
+import logica.ConfiguracionCombate;
 import modelo.Caballero;
 import modelo.Escenario;
 import modelo.GestorPartida;
 
+import javax.imageio.ImageIO;
 import javax.swing.*;
 import javax.swing.border.Border;
 import javax.swing.border.TitledBorder;
 import java.awt.*;
+import java.io.File;
+import java.net.URL;
 
 public class PanelSeleccionExhibicion extends JPanel {
 
-    private VentanaPrincipal ventanaPrincipal;
+    private final VentanaPrincipal ventanaPrincipal;
 
-    private JComboBox<Caballero> comboJugador1;
-    private JComboBox<Caballero> comboJugador2;
-    private JComboBox<Escenario> comboEscenario;
-    private JCheckBox checkAutomatico;
+    private final JComboBox<Caballero> comboJugador1;
+    private final JComboBox<Caballero> comboJugador2;
+    private final JComboBox<Escenario> comboEscenario;
 
     // Colores temáticos Saint Seiya Retro
-    private final Color COLOR_FONDO = new Color(15, 15, 25);       // Azul noche muy oscuro
-    private final Color COLOR_PANEL = new Color(25, 25, 40);       // Azul oscuro para contenedores
-    private final Color COLOR_DORADO = new Color(218, 165, 32);    // Dorado armadura
-    private final Color COLOR_TEXTO = new Color(240, 240, 240);    // Blanco grisáceo
+    private final Color COLOR_FONDO = new Color(15, 15, 25);
+    private final Color COLOR_PANEL = new Color(25, 25, 40);
+    private final Color COLOR_DORADO = new Color(218, 165, 32);
+    private final Color COLOR_TEXTO = new Color(240, 240, 240);
+
+    private JLabel lblAvatarJ1;
+    private JLabel lblPreviewEscenario;
+    private JLabel lblAvatarJ2;
 
     public PanelSeleccionExhibicion(VentanaPrincipal ventanaPrincipal) {
         this.ventanaPrincipal = ventanaPrincipal;
         setLayout(new GridBagLayout());
         setBackground(COLOR_FONDO);
 
+        // --- 1. CONFIGURACIÓN RESPONSIVA DEL PANEL PRINCIPAL ---
         GridBagConstraints gbc = new GridBagConstraints();
-        gbc.insets = new Insets(12, 12, 12, 12);
-        gbc.fill = GridBagConstraints.HORIZONTAL;
+        gbc.insets = new Insets(16, 24, 16, 24);
+        gbc.weightx = 1.0;
 
-        // 1. Título con estilo Arcade / Retro
+        // Título (fila 0): ancho completo, altura fija natural
         JLabel lblTitulo = new JLabel("--- MODO EXHIBICIÓN ---", JLabel.CENTER);
         lblTitulo.setForeground(COLOR_DORADO);
         lblTitulo.setFont(new Font("Monospaced", Font.BOLD, 24));
-        gbc.gridx = 0; gbc.gridy = 0; gbc.gridwidth = 2;
+        gbc.gridx = 0;
+        gbc.gridy = 0;
+        gbc.gridwidth = 2;
+        gbc.weighty = 0.0;
+        gbc.fill = GridBagConstraints.HORIZONTAL;
         add(lblTitulo, gbc);
 
-        // Panel central contenedor de los selectores para darle efecto de "caja"
+        // Caja central (fila 1): crece con el tamaño de la ventana
         JPanel panelContenedorOpciones = new JPanel(new GridBagLayout());
         panelContenedorOpciones.setBackground(COLOR_PANEL);
 
-        // Borde dorado clásico de recreativa
         Border bordeLinea = BorderFactory.createLineBorder(COLOR_DORADO, 2);
         TitledBorder bordeTitulo = BorderFactory.createTitledBorder(
                 bordeLinea, " CONFIGURACIÓN DE BATALLA ",
@@ -53,68 +64,107 @@ public class PanelSeleccionExhibicion extends JPanel {
         );
         panelContenedorOpciones.setBorder(bordeTitulo);
 
+        // --- 2. CONFIGURACIÓN RESPONSIVA DENTRO DE LA CAJA ---
         GridBagConstraints gbcInterno = new GridBagConstraints();
-        gbcInterno.insets = new Insets(10, 15, 10, 15);
+        gbcInterno.insets = new Insets(8, 15, 8, 15);
         gbcInterno.fill = GridBagConstraints.HORIZONTAL;
 
-        // Estilo común para etiquetas
         Font fuenteEtiquetas = new Font("Monospaced", Font.BOLD, 14);
 
-        // 2. Selector Jugador 1
-        gbcInterno.gridy = 0; gbcInterno.gridx = 0;
+        // Fila 0: Jugador 1
+        gbcInterno.gridy = 0;
+        gbcInterno.gridx = 0;
+        gbcInterno.weightx = 0.0;
+        gbcInterno.gridwidth = 1;
         JLabel lblJ1 = new JLabel("LADO IZQ (Jugador):");
         lblJ1.setForeground(COLOR_TEXTO);
         lblJ1.setFont(fuenteEtiquetas);
         panelContenedorOpciones.add(lblJ1, gbcInterno);
 
-        comboJugador1 = crearComboBoxEstilizado();
-        for (Caballero c : GestorPartida.listaCaballeros) {
+        comboJugador1 = new JComboBox<>();
+        estilizarComboBox(comboJugador1);
+        comboJugador1.setRenderer(crearRenderizadorSoloNombre());
+        for (Caballero c : GestorPartida.getListaCaballeros()) {
             comboJugador1.addItem(c);
         }
         gbcInterno.gridx = 1;
+        gbcInterno.weightx = 1.0;
         panelContenedorOpciones.add(comboJugador1, gbcInterno);
 
-        // 3. Selector Jugador 2 (Rival)
-        gbcInterno.gridy = 1; gbcInterno.gridx = 0;
+        // Fila 1: Jugador 2
+        gbcInterno.gridy = 1;
+        gbcInterno.gridx = 0;
+        gbcInterno.weightx = 0.0;
         JLabel lblJ2 = new JLabel("LADO DER (Rival):");
         lblJ2.setForeground(COLOR_TEXTO);
         lblJ2.setFont(fuenteEtiquetas);
         panelContenedorOpciones.add(lblJ2, gbcInterno);
 
-        comboJugador2 = crearComboBoxEstilizado();
-        for (Caballero c : GestorPartida.listaCaballeros) {
+        comboJugador2 = new JComboBox<>();
+        estilizarComboBox(comboJugador2);
+        comboJugador2.setRenderer(crearRenderizadorSoloNombre());
+        for (Caballero c : GestorPartida.getListaCaballeros()) {
             comboJugador2.addItem(c);
         }
         gbcInterno.gridx = 1;
+        gbcInterno.weightx = 1.0;
         panelContenedorOpciones.add(comboJugador2, gbcInterno);
 
-        // 4. Selector de Escenario
-        gbcInterno.gridy = 2; gbcInterno.gridx = 0;
+        // Fila 2: Escenario
+        gbcInterno.gridy = 2;
+        gbcInterno.gridx = 0;
+        gbcInterno.weightx = 0.0;
         JLabel lblEscenario = new JLabel("ESCENARIO:");
         lblEscenario.setForeground(COLOR_TEXTO);
         lblEscenario.setFont(fuenteEtiquetas);
         panelContenedorOpciones.add(lblEscenario, gbcInterno);
 
-        comboEscenario = crearComboBoxEstilizado();
-        for (Escenario e : GestorPartida.listaEscenarios) {
+        comboEscenario = new JComboBox<>();
+        estilizarComboBox(comboEscenario);
+        comboEscenario.setRenderer(crearRenderizadorNombreEscenario());
+        for (Escenario e : GestorPartida.getListaEscenarios()) {
             comboEscenario.addItem(e);
         }
         gbcInterno.gridx = 1;
+        gbcInterno.weightx = 1.0;
         panelContenedorOpciones.add(comboEscenario, gbcInterno);
 
-        // 5. Checkbox Automático
-        checkAutomatico = new JCheckBox(" Activar Modo CPU vs CPU (Automático)");
-        checkAutomatico.setForeground(COLOR_DORADO);
-        checkAutomatico.setBackground(COLOR_PANEL);
-        checkAutomatico.setFont(fuenteEtiquetas);
-        gbcInterno.gridy = 3; gbcInterno.gridx = 0; gbcInterno.gridwidth = 2;
-        panelContenedorOpciones.add(checkAutomatico, gbcInterno);
+        // Fila 3: Vista previa de avatares y escenario
+        JPanel panelVistaPrevia = new JPanel(new GridLayout(1, 3, 14, 0));
+        panelVistaPrevia.setBackground(COLOR_PANEL);
+        panelVistaPrevia.setBorder(BorderFactory.createEmptyBorder(8, 12, 6, 12));
 
-        // Añadimos el panel contenedor a la ventana principal
-        gbc.gridy = 1; gbc.gridwidth = 2;
+        lblAvatarJ1 = crearCajaPreview(150, 200, "AVATAR J1");
+        lblPreviewEscenario = crearCajaPreview(280, 200, "ESCENARIO");
+        lblAvatarJ2 = crearCajaPreview(150, 200, "AVATAR J2");
+
+        panelVistaPrevia.add(lblAvatarJ1);
+        panelVistaPrevia.add(lblPreviewEscenario);
+        panelVistaPrevia.add(lblAvatarJ2);
+
+        gbcInterno.gridy = 3;
+        gbcInterno.gridx = 0;
+        gbcInterno.gridwidth = 2;
+        gbcInterno.weightx = 1.0;
+        gbcInterno.weighty = 1.0;
+        gbcInterno.fill = GridBagConstraints.BOTH;
+        panelContenedorOpciones.add(panelVistaPrevia, gbcInterno);
+
+        comboJugador1.addActionListener(e -> actualizarVistaPrevia());
+        comboJugador2.addActionListener(e -> actualizarVistaPrevia());
+        comboEscenario.addActionListener(e -> actualizarVistaPrevia());
+
+        actualizarVistaPrevia();
+
+        // Añadimos la caja central haciendo que ocupe y escale en alto y ancho
+        gbc.gridx = 0;
+        gbc.gridy = 1;
+        gbc.gridwidth = 2;
+        gbc.weighty = 1.0;
+        gbc.fill = GridBagConstraints.BOTH;
         add(panelContenedorOpciones, gbc);
 
-        // 6. Botones de acción inferiores
+        // Botones inferiores (fila 2): altura fija, centrados
         JPanel panelBotones = new JPanel(new FlowLayout(FlowLayout.CENTER, 20, 10));
         panelBotones.setBackground(COLOR_FONDO);
 
@@ -124,7 +174,9 @@ public class PanelSeleccionExhibicion extends JPanel {
         panelBotones.add(btnVolver);
         panelBotones.add(btnComenzar);
 
-        gbc.gridy = 2; gbc.gridwidth = 2;
+        gbc.gridy = 2;
+        gbc.weighty = 0.0;
+        gbc.fill = GridBagConstraints.NONE;
         add(panelBotones, gbc);
 
         // --- ACCIONES DE LOS BOTONES ---
@@ -134,24 +186,160 @@ public class PanelSeleccionExhibicion extends JPanel {
             Caballero j1 = (Caballero) comboJugador1.getSelectedItem();
             Caballero j2 = (Caballero) comboJugador2.getSelectedItem();
             Escenario esc = (Escenario) comboEscenario.getSelectedItem();
-            boolean esAutomatico = checkAutomatico.isSelected();
 
             if (j1 != null && j2 != null && esc != null) {
-                String nombreArchivoEscenario = esc.getArchivoImagen().replace(".jpg", "");
-                ventanaPrincipal.cambiarACartelCombate(j1, j2, nombreArchivoEscenario, esAutomatico);
+                ConfiguracionCombate config = ConfiguracionCombate.crearExhibicion(j1, j2, esc);
+                ventanaPrincipal.cambiarACartelCombate(
+                        config.getCombatiente1(),
+                        config.getCombatiente2(),
+                        config.getCodigoEscenario(),
+                        config.isAutomatico()
+                );
             } else {
                 JOptionPane.showMessageDialog(this, "Selecciona todos los combatientes y el escenario.", "Aviso", JOptionPane.WARNING_MESSAGE);
             }
         });
     }
 
-    // Métodos auxiliares para mantener el diseño limpio y unificado
-    private JComboBox crearComboBoxEstilizado() {
-        JComboBox combo = new JComboBox();
+    private JLabel crearCajaPreview(int ancho, int alto, String titulo) {
+        JLabel label = new JLabel(titulo, SwingConstants.CENTER);
+        label.setPreferredSize(new Dimension(ancho, alto));
+        label.setForeground(COLOR_TEXTO);
+        label.setFont(new Font("Monospaced", Font.BOLD, 11));
+        label.setOpaque(true);
+        label.setBackground(new Color(18, 20, 32));
+        label.setBorder(BorderFactory.createLineBorder(COLOR_DORADO, 2));
+        return label;
+    }
+
+    private void actualizarVistaPrevia() {
+        Caballero j1 = (Caballero) comboJugador1.getSelectedItem();
+        Caballero j2 = (Caballero) comboJugador2.getSelectedItem();
+        Escenario esc = (Escenario) comboEscenario.getSelectedItem();
+
+        pintarImagenEnLabel(lblAvatarJ1, j1 != null ? cargarAvatarCaballero(j1) : null, 150, 200, j1 != null ? j1.getNombre() : "J1");
+        pintarImagenEnLabel(lblAvatarJ2, j2 != null ? cargarAvatarCaballero(j2) : null, 150, 200, j2 != null ? j2.getNombre() : "J2");
+
+        String codigoEsc = null;
+        if (esc != null && esc.getArchivoImagen() != null) {
+            codigoEsc = esc.getArchivoImagen().replace(".jpg", "").replace(".png", "");
+        }
+        pintarImagenEnLabel(
+                lblPreviewEscenario,
+                codigoEsc != null ? cargarFondoEscenario(codigoEsc) : null,
+                280,
+                200,
+                esc != null && esc.getNombre() != null ? esc.getNombre() : "ESCENARIO"
+        );
+    }
+
+    private void pintarImagenEnLabel(JLabel label, Image imagen, int ancho, int alto, String textoRespaldo) {
+        if (imagen != null) {
+            Image escalada = imagen.getScaledInstance(ancho, alto, Image.SCALE_SMOOTH);
+            label.setIcon(new ImageIcon(escalada));
+            label.setText(null);
+        } else {
+            label.setIcon(null);
+            label.setText(textoRespaldo);
+        }
+    }
+
+    private Image cargarAvatarCaballero(Caballero c) {
+        String idStr = String.valueOf(c.getId());
+        String[] rutasArchivo = {
+                "recursos/avatares/" + idStr + ".png",
+                "recursos/avatares/" + idStr + ".jpg",
+                "src/main/resources/recursos/avatares/" + idStr + ".png",
+                "src/main/resources/recursos/avatares/" + idStr + ".jpg"
+        };
+        String[] rutasClasspath = {
+                "/recursos/avatares/" + idStr + ".png",
+                "/recursos/avatares/" + idStr + ".jpg"
+        };
+        return leerImagen(rutasArchivo, rutasClasspath);
+    }
+
+    private Image cargarFondoEscenario(String codigoEscenario) {
+        String[] rutasArchivo = {
+                "recursos/fondos/" + codigoEscenario + ".jpg",
+                "recursos/fondos/" + codigoEscenario + ".png",
+                "src/main/resources/recursos/fondos/" + codigoEscenario + ".jpg",
+                "fondos/" + codigoEscenario + ".jpg"
+        };
+        String[] rutasClasspath = {
+                "/recursos/fondos/" + codigoEscenario + ".jpg",
+                "/recursos/fondos/" + codigoEscenario + ".png",
+                "/fondos/" + codigoEscenario + ".jpg"
+        };
+        return leerImagen(rutasArchivo, rutasClasspath);
+    }
+
+    private Image leerImagen(String[] rutasArchivo, String[] rutasClasspath) {
+        for (String ruta : rutasClasspath) {
+            URL url = getClass().getResource(ruta);
+            if (url != null) {
+                try {
+                    return ImageIO.read(url);
+                } catch (Exception ignored) {
+                }
+            }
+        }
+        for (String ruta : rutasArchivo) {
+            if (ruta == null || ruta.isBlank()) continue;
+            File archivo = new File(ruta);
+            if (archivo.exists() && archivo.isFile()) {
+                try {
+                    return ImageIO.read(archivo);
+                } catch (Exception ignored) {
+                }
+            }
+        }
+        return null;
+    }
+
+    private ListCellRenderer<Object> crearRenderizadorNombreEscenario() {
+        return new DefaultListCellRenderer() {
+            @Override
+            public Component getListCellRendererComponent(JList<?> list, Object value, int index,
+                                                          boolean isSelected, boolean cellHasFocus) {
+                super.getListCellRendererComponent(list, value, index, isSelected, cellHasFocus);
+                if (value instanceof Escenario escenario) {
+                    String nombre = escenario.getNombre();
+                    if (nombre != null && !nombre.isBlank()) {
+                        setText(nombre);
+                    } else {
+                        setText(escenario.getArchivoImagen());
+                    }
+                }
+                setBackground(isSelected ? COLOR_DORADO : new Color(40, 40, 60));
+                setForeground(isSelected ? Color.BLACK : Color.WHITE);
+                setFont(new Font("Monospaced", Font.PLAIN, 13));
+                return this;
+            }
+        };
+    }
+
+    private ListCellRenderer<Object> crearRenderizadorSoloNombre() {
+        return new DefaultListCellRenderer() {
+            @Override
+            public Component getListCellRendererComponent(JList<?> list, Object value, int index,
+                                                          boolean isSelected, boolean cellHasFocus) {
+                super.getListCellRendererComponent(list, value, index, isSelected, cellHasFocus);
+                if (value instanceof Caballero caballero) {
+                    setText(caballero.getNombre());
+                }
+                setBackground(isSelected ? COLOR_DORADO : new Color(40, 40, 60));
+                setForeground(isSelected ? Color.BLACK : Color.WHITE);
+                setFont(new Font("Monospaced", Font.PLAIN, 13));
+                return this;
+            }
+        };
+    }
+
+    private void estilizarComboBox(JComboBox<?> combo) {
         combo.setBackground(new Color(40, 40, 60));
         combo.setForeground(Color.WHITE);
         combo.setFont(new Font("Monospaced", Font.PLAIN, 13));
-        return combo;
     }
 
     private JButton crearBotonEstilizado(String texto) {
@@ -163,7 +351,6 @@ public class PanelSeleccionExhibicion extends JPanel {
         boton.setBorder(BorderFactory.createLineBorder(COLOR_DORADO, 2));
         boton.setCursor(new Cursor(Cursor.HAND_CURSOR));
 
-        // Efecto hover simple al pasar el ratón
         boton.addMouseListener(new java.awt.event.MouseAdapter() {
             public void mouseEntered(java.awt.event.MouseEvent evt) {
                 boton.setBackground(COLOR_DORADO);

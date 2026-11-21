@@ -6,8 +6,9 @@ import java.awt.*;
 
 public class VentanaPrincipal extends JFrame {
 
-    private CardLayout cardLayout;
-    private JPanel panelContenedor;
+    private final CardLayout cardLayout;
+    private final JPanel panelContenedor;
+    private VentanaCombate panelCombateActual;
 
     public VentanaPrincipal() {
         setTitle("Saint Seiya: Sanctuary Battle");
@@ -37,9 +38,19 @@ public class VentanaPrincipal extends JFrame {
 
     // Método para cambiar a la arena de combate
     public void cambiarACartelCombate(Caballero jugador, Caballero rival, String escenario, boolean automatico) {
-        VentanaCombate panelCombate = new VentanaCombate(jugador, rival, escenario, automatico, this);
-        panelContenedor.add(panelCombate, "COMBATE");
+        String escenarioLimpio = (escenario != null && !escenario.isBlank())
+                ? escenario.replace(".jpg", "").replace(".png", "").trim()
+                : "17";
+
+        if (panelCombateActual != null) {
+            panelContenedor.remove(panelCombateActual);
+        }
+
+        panelCombateActual = new VentanaCombate(jugador, rival, escenarioLimpio, automatico, this);
+        panelContenedor.add(panelCombateActual, "COMBATE");
         cardLayout.show(panelContenedor, "COMBATE");
+        panelContenedor.revalidate();
+        panelContenedor.repaint();
     }
 
     // Volver al menú principal
