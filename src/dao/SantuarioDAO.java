@@ -1,8 +1,13 @@
 package dao;
 
-import conexion.ConexionBD;
+import conexion.JPAUtil;
+import jakarta.persistence.EntityManager;
+import jakarta.persistence.EntityTransaction;
+import jakarta.persistence.PersistenceException;
+import modelo.Caballero;
+import modelo.Combate;
+import modelo.Escenario;
 
-import java.sql.*;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -13,56 +18,55 @@ public class SantuarioDAO {
     // ===============================================================
     public int insertarCaballero(String nombre, String constelacion, String rango,
                                  int hp, int ptsAtaque, String tecnicaEspecial,
-                                 int ptsEspecial, String nombreAtaque) throws SQLException {
-        String sql = "INSERT INTO caballero (nombre, constelacion, rango, hp, pts_ataque, " +
-                "tecnica_especial, pts_especial, nombre_ataque) VALUES (?, ?, ?, ?, ?, ?, ?, ?)";
+                                 int ptsEspecial, String nombreAtaque) {
+        Caballero caballero = new Caballero();
+        caballero.setNombre(nombre);
+        caballero.setConstelacion(constelacion);
+        caballero.setRango(rango);
+        caballero.setHp(hp);
+        caballero.setPtsAtaque(ptsAtaque);
+        caballero.setTecnicaEspecial(tecnicaEspecial);
+        caballero.setPtsEspecial(ptsEspecial);
+        caballero.setNombreAtaque(nombreAtaque);
 
-        try (Connection conexion = ConexionBD.conectar();
-             PreparedStatement ps = conexion.prepareStatement(sql, Statement.RETURN_GENERATED_KEYS)) {
-
-            ps.setString(1, nombre);
-            ps.setString(2, constelacion);
-            ps.setString(3, rango);
-            ps.setInt(4, hp);
-            ps.setInt(5, ptsAtaque);
-            ps.setString(6, tecnicaEspecial);
-            ps.setInt(7, ptsEspecial);
-            ps.setString(8, nombreAtaque);
-            ps.executeUpdate();
-
-            try (ResultSet keys = ps.getGeneratedKeys()) {
-                if (keys.next()) {
-                    return keys.getInt(1);
+        try (EntityManager em = JPAUtil.crearEntityManager()) {
+            EntityTransaction tx = em.getTransaction();
+            try {
+                tx.begin();
+                em.persist(caballero); // el id AUTO_INCREMENT se rellena al persistir
+                tx.commit();
+                return caballero.getId();
+            } catch (RuntimeException e) {
+                if (tx.isActive()) {
+                    tx.rollback();
                 }
+                throw e;
             }
         }
-        return -1;
     }
 
     // ===============================================================
-    // READ (protegido contra SQL Injection con '?')
+    // READ (protegido contra SQL Injection con parámetros con nombre)
     // ===============================================================
-    public List<String> buscarCaballerosPorNombre(String filtroNombre) throws SQLException {
-        String sql = "SELECT id, nombre, constelacion, rango, hp, pts_ataque, victorias, derrotas " +
-                "FROM caballero WHERE nombre LIKE ? ORDER BY id";
+    public List<String> buscarCaballerosPorNombre(String filtroNombre) {
         List<String> resultados = new ArrayList<>();
 
-        try (Connection conexion = ConexionBD.conectar();
-             PreparedStatement ps = conexion.prepareStatement(sql)) {
+        try (EntityManager em = JPAUtil.crearEntityManager()) {
+            List<Caballero> caballeros = em.createQuery(
+                            "SELECT c FROM Caballero c WHERE c.nombre LIKE :filtro ORDER BY c.id",
+                            Caballero.class)
+                    .setParameter("filtro", "%" + filtroNombre + "%")
+                    .getResultList();
 
-            ps.setString(1, "%" + filtroNombre + "%");
-
-            try (ResultSet rs = ps.executeQuery()) {
-                while (rs.next()) {
-                    resultados.add(String.format("#%d %s (%s) - HP:%d ATK:%d [V:%d / D:%d]",
-                            rs.getInt("id"),
-                            rs.getString("nombre"),
-                            rs.getString("constelacion"),
-                            rs.getInt("hp"),
-                            rs.getInt("pts_ataque"),
-                            rs.getInt("victorias"),
-                            rs.getInt("derrotas")));
-                }
+            for (Caballero c : caballeros) {
+                resultados.add(String.format("#%d %s (%s) - HP:%d ATK:%d [V:%d / D:%d]",
+                        c.getId(),
+                        c.getNombre(),
+                        c.getConstelacion(),
+                        c.getHp(),
+                        c.getPtsAtaque(),
+                        c.getVictorias(),
+                        c.getDerrotas()));
             }
         }
         return resultados;
@@ -71,37 +75,60 @@ public class SantuarioDAO {
     // ===============================================================
     //                          UPDATE
     // ===============================================================
-    public boolean actualizarEstadisticasBase(int idCaballero, int nuevoHp, int nuevoAtaque) throws SQLException {
-        String sql = "UPDATE caballero SET hp = ?, pts_ataque = ? WHERE id = ?";
-
-        try (Connection conexion = ConexionBD.conectar();
-             PreparedStatement ps = conexion.prepareStatement(sql)) {
-
-            ps.setInt(1, nuevoHp);
-            ps.setInt(2, nuevoAtaque);
-            ps.setInt(3, idCaballero);
-            return ps.executeUpdate() > 0;
+    public boolean actualizarEstadisticasBase(int idCaballero, int nuevoHp, int nuevoAtaque) {
+        try (EntityManager em = JPAUtil.crearEntityManager()) {
+            EntityTransaction tx = em.getTransaction();
+            try {
+                tx.begin();
+                Caballero caballero = em.find(Caballero.class, idCaballero);
+                if (caballero == null) {
+                    tx.rollback();
+                    return false;
+                }
+                // Entidad "gestionada": al hacer commit, JPA detecta el cambio y lanza el UPDATE
+                caballero.setHp(nuevoHp);
+                caballero.setPtsAtaque(nuevoAtaque);
+                tx.commit();
+                return true;
+            } catch (RuntimeException e) {
+                if (tx.isActive()) {
+                    tx.rollback();
+                }
+                throw e;
+            }
         }
     }
 
     // ===============================================================
-//                              DELETE
+    //                              DELETE
     // ===============================================================
-    public boolean eliminarCaballero(int idCaballero) throws SQLException {
-        String sql = "DELETE FROM caballero WHERE id = ?";
-
-        try (Connection conexion = ConexionBD.conectar();
-             PreparedStatement ps = conexion.prepareStatement(sql)) {
-
-            ps.setInt(1, idCaballero);
-            return ps.executeUpdate() > 0;
+    public boolean eliminarCaballero(int idCaballero) {
+        try (EntityManager em = JPAUtil.crearEntityManager()) {
+            EntityTransaction tx = em.getTransaction();
+            try {
+                tx.begin();
+                Caballero caballero = em.find(Caballero.class, idCaballero);
+                if (caballero == null) {
+                    tx.rollback();
+                    return false;
+                }
+                // Los combates asociados se borran por el ON DELETE CASCADE de la BD
+                em.remove(caballero);
+                tx.commit();
+                return true;
+            } catch (RuntimeException e) {
+                if (tx.isActive()) {
+                    tx.rollback();
+                }
+                throw e;
+            }
         }
     }
 
     // ===============================================================
     // RESOLVER ESCENARIO SIN FALLOS DE COINCIDENCIA
     // ===============================================================
-    public Integer resolverIdEscenario(Connection conexion, String referenciaEscenario) throws SQLException {
+    public Escenario resolverEscenario(EntityManager em, String referenciaEscenario) {
         if (referenciaEscenario == null || referenciaEscenario.isBlank()) {
             return null;
         }
@@ -110,45 +137,32 @@ public class SantuarioDAO {
 
         // 1. Intento directo por ID numérico (ej. "17")
         try {
-            int idCandidato = Integer.parseInt(limpia);
-            String sqlPorId = "SELECT id FROM escenarios WHERE id = ?";
-            try (PreparedStatement ps = conexion.prepareStatement(sqlPorId)) {
-                ps.setInt(1, idCandidato);
-                try (ResultSet rs = ps.executeQuery()) {
-                    if (rs.next()) {
-                        return rs.getInt("id");
-                    }
-                }
+            Escenario porId = em.find(Escenario.class, Integer.parseInt(limpia));
+            if (porId != null) {
+                return porId;
             }
         } catch (NumberFormatException ignored) {
             // No es un número entero; probamos por nombre o archivo_imagen
         }
 
         // 2. Intento por nombre o archivo_imagen (ej. "Torneo Galáctico" o "17.jpg")
-        String sqlPorTexto = "SELECT id FROM escenarios WHERE nombre = ? OR archivo_imagen = ? LIMIT 1";
-        try (PreparedStatement ps = conexion.prepareStatement(sqlPorTexto)) {
-            ps.setString(1, limpia);
-            ps.setString(2, limpia);
-            try (ResultSet rs = ps.executeQuery()) {
-                if (rs.next()) {
-                    return rs.getInt("id");
-                }
-            }
+        List<Escenario> porTexto = em.createQuery(
+                        "SELECT e FROM Escenario e WHERE e.nombre = :texto OR e.archivoImagen = :texto",
+                        Escenario.class)
+                .setParameter("texto", limpia)
+                .setMaxResults(1)
+                .getResultList();
+        if (!porTexto.isEmpty()) {
+            return porTexto.get(0);
         }
 
         // 3. Si venía con extensión o sin ella (ej. "17.jpg" vs "17")
         if (limpia.contains(".")) {
             String sinExtension = limpia.substring(0, limpia.lastIndexOf('.'));
             try {
-                int idSinExt = Integer.parseInt(sinExtension);
-                String sqlPorId = "SELECT id FROM escenarios WHERE id = ?";
-                try (PreparedStatement ps = conexion.prepareStatement(sqlPorId)) {
-                    ps.setInt(1, idSinExt);
-                    try (ResultSet rs = ps.executeQuery()) {
-                        if (rs.next()) {
-                            return rs.getInt("id");
-                        }
-                    }
+                Escenario sinExt = em.find(Escenario.class, Integer.parseInt(sinExtension));
+                if (sinExt != null) {
+                    return sinExt;
                 }
             } catch (NumberFormatException ignored) {
             }
@@ -161,71 +175,44 @@ public class SantuarioDAO {
     // TRANSACCIÓN: registrar combate + actualizar victorias/derrotas
     // ===============================================================
     public boolean registrarCombateTransaccional(int idGanador, int idPerdedor, String referenciaEscenario) {
-        String sqlInsertCombate = "INSERT INTO combate (id_ganador, id_perdedor, id_escenario) VALUES (?, ?, ?)";
-        String sqlSumarVictoria = "UPDATE caballero SET victorias = victorias + 1 WHERE id = ?";
-        String sqlSumarDerrota = "UPDATE caballero SET derrotas = derrotas + 1 WHERE id = ?";
-
-        try (Connection conexion = ConexionBD.conectar()) {
-            boolean autoCommitOriginal = conexion.getAutoCommit();
-            conexion.setAutoCommit(false);
-
+        try (EntityManager em = JPAUtil.crearEntityManager()) {
+            EntityTransaction tx = em.getTransaction();
             try {
-                Integer idEscenario = resolverIdEscenario(conexion, referenciaEscenario);
+                tx.begin();
 
-                try (PreparedStatement psCombate = conexion.prepareStatement(sqlInsertCombate);
-                     PreparedStatement psVictoria = conexion.prepareStatement(sqlSumarVictoria);
-                     PreparedStatement psDerrota = conexion.prepareStatement(sqlSumarDerrota)) {
+                Escenario escenario = resolverEscenario(em, referenciaEscenario);
 
-                    psCombate.setInt(1, idGanador);
-                    psCombate.setInt(2, idPerdedor);
-                    if (idEscenario != null) {
-                        psCombate.setInt(3, idEscenario);
-                    } else {
-                        psCombate.setNull(3, Types.INTEGER);
-                    }
-                    psCombate.executeUpdate();
+                Caballero ganador = em.find(Caballero.class, idGanador);
+                if (ganador == null) {
+                    throw new IllegalStateException("No existe el caballero ganador con ID " + idGanador);
+                }
+                Caballero perdedor = em.find(Caballero.class, idPerdedor);
+                if (perdedor == null) {
+                    throw new IllegalStateException("No existe el caballero perdedor con ID " + idPerdedor);
+                }
 
-                    psVictoria.setInt(1, idGanador);
-                    if (psVictoria.executeUpdate() == 0) {
-                        throw new SQLException("No existe el caballero ganador con ID " + idGanador);
-                    }
+                // INSERT en combate
+                em.persist(new Combate(ganador, perdedor, escenario));
 
-                    psDerrota.setInt(1, idPerdedor);
-                    if (psDerrota.executeUpdate() == 0) {
-                        throw new SQLException("No existe el caballero perdedor con ID " + idPerdedor);
-                    }
+                // UPDATE de victorias/derrotas (JPA lo detecta al hacer commit)
+                ganador.setVictorias(ganador.getVictorias() + 1);
+                perdedor.setDerrotas(perdedor.getDerrotas() + 1);
 
-                    conexion.commit();
-                    return true;
+                tx.commit();
+                return true;
 
-                } catch (SQLException ex) {
+            } catch (RuntimeException ex) {
+                if (tx.isActive()) {
                     try {
-                        conexion.rollback();
-                    } catch (SQLException rbEx) {
+                        tx.rollback();
+                    } catch (PersistenceException rbEx) {
                         rbEx.printStackTrace();
                     }
-                    ex.printStackTrace();
-                    return false;
-
-                } finally {
-                    try {
-                        conexion.setAutoCommit(autoCommitOriginal);
-                    } catch (SQLException acEx) {
-                        acEx.printStackTrace();
-                    }
                 }
-
-            } catch (SQLException resolverEx) {
-                try {
-                    conexion.rollback();
-                } catch (SQLException rbEx) {
-                    rbEx.printStackTrace();
-                }
-                resolverEx.printStackTrace();
+                ex.printStackTrace();
                 return false;
             }
-
-        } catch (SQLException connEx) {
+        } catch (PersistenceException connEx) {
             connEx.printStackTrace();
             return false;
         }
@@ -235,43 +222,33 @@ public class SantuarioDAO {
     // TRANSACCIÓN: resetear victorias y derrotas a 0
     // ===============================================================
     public boolean resetearEstadisticas(boolean borrarHistorialCombates) {
-        String sqlResetCaballeros = "UPDATE caballero SET victorias = 0, derrotas = 0";
-        String sqlBorrarCombates = "DELETE FROM combate";
+        try (EntityManager em = JPAUtil.crearEntityManager()) {
+            EntityTransaction tx = em.getTransaction();
+            try {
+                tx.begin();
 
-        try (Connection conexion = ConexionBD.conectar()) {
-            boolean autoCommitOriginal = conexion.getAutoCommit();
-            conexion.setAutoCommit(false);
-
-            try (PreparedStatement psCaballeros = conexion.prepareStatement(sqlResetCaballeros)) {
-                psCaballeros.executeUpdate();
+                em.createQuery("UPDATE Caballero c SET c.victorias = 0, c.derrotas = 0")
+                        .executeUpdate();
 
                 if (borrarHistorialCombates) {
-                    try (PreparedStatement psCombates = conexion.prepareStatement(sqlBorrarCombates)) {
-                        psCombates.executeUpdate();
-                    }
+                    em.createQuery("DELETE FROM Combate").executeUpdate();
                 }
 
-                conexion.commit();
+                tx.commit();
                 return true;
 
-            } catch (SQLException ex) {
-                try {
-                    conexion.rollback();
-                } catch (SQLException rbEx) {
-                    rbEx.printStackTrace();
+            } catch (RuntimeException ex) {
+                if (tx.isActive()) {
+                    try {
+                        tx.rollback();
+                    } catch (PersistenceException rbEx) {
+                        rbEx.printStackTrace();
+                    }
                 }
                 ex.printStackTrace();
                 return false;
-
-            } finally {
-                try {
-                    conexion.setAutoCommit(autoCommitOriginal);
-                } catch (SQLException acEx) {
-                    acEx.printStackTrace();
-                }
             }
-
-        } catch (SQLException connEx) {
+        } catch (PersistenceException connEx) {
             connEx.printStackTrace();
             return false;
         }

@@ -2,7 +2,8 @@ package pruebas;
 
 import dao.SantuarioDAO;
 
-import java.sql.SQLException;
+import jakarta.persistence.PersistenceException;
+
 import java.util.List;
 import java.util.Scanner;
 
@@ -120,7 +121,7 @@ public class PruebasBD {
                     default -> System.out.println("Opción no válida.");
                 }
             }
-        } catch (SQLException e) {
+        } catch (PersistenceException e) {
             e.printStackTrace();
         }
     }

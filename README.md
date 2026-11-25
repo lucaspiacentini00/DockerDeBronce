@@ -1,16 +1,16 @@
 
 # ⚔️ Saint Seiya: Final Battle
 
-Un sistema de combate interactivo por turnos y simulación automática desarrollado en **Java**, respaldado por una base de datos **MySQL 8.0** desplegada mediante contenedores **Docker** y administrada con **phpMyAdmin**, con una interfaz gráfica de escritorio desarrollada bajo una arquitectura **MVC** de ventana única, soporte **CRUD**, **transacciones** (`commit` / `rollback`) y protección frente a **SQL Injection**.
+Un sistema de combate interactivo por turnos y simulación automática desarrollado en **Java**, respaldado por una base de datos **MySQL 8.0** desplegada mediante contenedores **Docker** y administrada con **phpMyAdmin**, con una interfaz gráfica de escritorio desarrollada bajo una arquitectura **MVC** de ventana única, persistencia con **JPA (Hibernate)**, soporte **CRUD**, **transacciones** (`commit` / `rollback`) y protección frente a **SQL Injection**.
 
 ---
 
 ## 🛠️ Arquitectura y Tecnologías
 
-- **Lenguaje:** Java 17+ (Programación Orientada a Objetos, Patrón DAO, Arquitectura MVC)
+- **Lenguaje:** Java 17+ (Programación Orientada a Objetos, Patrón DAO, Arquitectura MVC, JPA)
 - **Interfaz Gráfica (GUI):** Java Swing bajo patrón de **Ventana Única (`JFrame` + `CardLayout`)** desacoplando lógica y modelo de la capa visual.
 - **Base de Datos:** MySQL 8.0 (`saint_seiya_db`, motor `InnoDB`)
-- **Conector BD:** Driver JDBC de MySQL (`mysql-connector-j`) ubicado en `lib/`
+- **Persistencia:** JPA (Jakarta Persistence 3) con **Hibernate 6** como proveedor y `mysql-connector-j` como driver; dependencias gestionadas con **Maven** (`pom.xml`)
 - **Infraestructura:** Docker & Docker Compose
 - **Administración BD:** phpMyAdmin (Puerto `8081`)
 - **Entorno:** IntelliJ IDEA (`DockerDeBronce [SaintDocker]`)
@@ -21,21 +21,22 @@ Un sistema de combate interactivo por turnos y simulación automática desarroll
 
 ```text
 DockerDeBronce/
-├── lib/                                 # Librerías externas (driver JDBC de MySQL)
+├── lib/                                 # (heredado) ya no se usa: el driver llega por Maven
 ├── out/                                 # Salida de compilación del IDE
 ├── recursos/                            # Fondos de escenarios, sprites/avatares y botones PNG
 ├── src/
 │   ├── conexion/
-│   │   └── ConexionBD.java                # Gestor de conexión JDBC a MySQL (saint_seiya_db)
+│   │   └── JPAUtil.java                   # EntityManagerFactory único (unidad SaintSeiyaPU)
 │   ├── dao/
-│   │   ├── CaballeroDAO.java              # Acceso a datos de caballeros
-│   │   ├── EscenarioDAO.java              # Acceso a datos de escenarios
-│   │   └── SantuarioDAO.java              # CRUD, consultas seguras (PreparedStatement) y transacciones
+│   │   ├── CaballeroDAO.java              # Consultas JPQL de caballeros
+│   │   ├── EscenarioDAO.java              # Consultas JPQL de escenarios
+│   │   └── SantuarioDAO.java              # CRUD, consultas con parámetros con nombre y transacciones con EntityManager
 │   ├── logica/
 │   │   └── ConfiguracionCombate.java      # Preparación de combates y modos de juego
 │   ├── modelo/
-│   │   ├── Caballero.java                 # Entidad y estadísticas base del combatiente
-│   │   ├── Escenario.java                 # Entidad de escenario
+│   │   ├── Caballero.java                 # @Entity tabla `caballero` (estadísticas, victorias, derrotas)
+│   │   ├── Combate.java                   # @Entity tabla `combate` (@ManyToOne a ganador, perdedor y escenario)
+│   │   ├── Escenario.java                 # @Entity tabla `escenarios`
 │   │   └── GestorPartida.java             # Carga y gestión del catálogo en memoria
 │   ├── pruebas/
 │   │   └── PruebasBD.java                 # Utilidad interactiva con Scanner para CRUD y transacciones
@@ -45,8 +46,11 @@ DockerDeBronce/
 │   │   ├── PanelSeleccionExhibicion.java  # Selección manual de combatientes para exhibición
 │   │   ├── VentanaCombate.java            # Arena de combate, turnos, crónica y guardado transaccional
 │   │   └── VentanaPrincipal.java          # Contenedor JFrame único gobernado por CardLayout
+│   ├── META-INF/
+│   │   └── persistence.xml                # Configuración JPA: conexión MySQL y entidades
 │   └── Main.java                          # Punto de entrada de la aplicación Swing
 ├── .gitignore
+├── pom.xml                              # Dependencias Maven (Hibernate + driver MySQL)
 ├── README.md
 └── SaintDocker.iml
 ```
@@ -104,11 +108,11 @@ La base de datos gestiona las tablas `caballero`, `escenarios` y `combate`:
 
 ## 🔐 Persistencia, Seguridad y Transacciones
 
-- **Operaciones CRUD (`SantuarioDAO`):** soporte para crear (`INSERT`), buscar/consultar (`SELECT`), actualizar estadísticas (`UPDATE`) y borrar (`DELETE`), manteniendo `ON DELETE CASCADE` en las claves foráneas hacia `caballero` para que se conserve al exportar/importar la base de datos.
-- **Prevención de SQL Injection:** todas las consultas emplean `PreparedStatement` con parámetros posicionales (`?`), evitando concatenar entradas del usuario directamente en cadenas SQL.
-- **Transacciones (`setAutoCommit(false)` / `commit()` / `rollback()`):**
-    - Al finalizar una pelea en `VentanaCombate`, se inserta el registro en `combate` y se actualizan `victorias` y `derrotas` en `caballero` dentro de una única transacción, resolviendo el escenario de forma segura para evitar fallos de coincidencia de IDs.
-    - El reseteo de estadísticas (`victorias = 0, derrotas = 0` y borrado opcional del historial de combates) también se ejecuta como transacción atómica, haciendo `rollback()` ante cualquier error y restaurando el estado original de `autoCommit` en `finally`.
+- **Operaciones CRUD (`SantuarioDAO`):** soporte para crear (`persist`), buscar/consultar (JPQL), actualizar estadísticas (entidad gestionada + `commit`) y borrar (`remove`), manteniendo `ON DELETE CASCADE` en las claves foráneas hacia `caballero` para que se conserve al exportar/importar la base de datos.
+- **Prevención de SQL Injection:** todas las consultas JPQL emplean parámetros con nombre (`:filtro`, `:texto`), evitando concatenar entradas del usuario directamente en cadenas de consulta.
+- **Transacciones (`EntityTransaction`: `begin()` / `commit()` / `rollback()`):**
+    - Al finalizar una pelea en `VentanaCombate`, se persiste la entidad `Combate` y se actualizan `victorias` y `derrotas` de los `Caballero` dentro de una única transacción, resolviendo el escenario de forma segura para evitar fallos de coincidencia de IDs.
+    - El reseteo de estadísticas (`victorias = 0, derrotas = 0` y borrado opcional del historial de combates) también se ejecuta como transacción atómica, haciendo `rollback()` ante cualquier error (con `UPDATE`/`DELETE` masivos en JPQL).
 - **Pruebas en consola (`PruebasBD`):** utilidad interactiva con `Scanner` para comprobar en directo el CRUD, las transacciones (`COMMIT` / `ROLLBACK`) y el reseteo de marcadores.
 
 ---
@@ -117,11 +121,11 @@ La base de datos gestiona las tablas `caballero`, `escenarios` y `combate`:
 
 ### 🟢 Fase 1: Backend, Persistencia y Lógica de Combate
 
-- [x] Conexión JDBC (`ConexionBD`) y acceso a datos mediante `CaballeroDAO`, `EscenarioDAO` y `SantuarioDAO`.
+- [x] Persistencia con JPA/Hibernate (`JPAUtil`, `persistence.xml`) y acceso a datos mediante `CaballeroDAO`, `EscenarioDAO` y `SantuarioDAO`.
 - [x] Carga centralizada del catálogo en memoria (`GestorPartida`) y entidades `Caballero` / `Escenario`.
 - [x] Gestión de vida actual, turno a turno, cálculo de daño, defensa y resolución de combates (`ConfiguracionCombate` / `VentanaCombate`).
 - [x] Sistema de cargas de energía / racha de básicos para habilitar la `tecnica_especial`.
-- [x] CRUD con `PreparedStatement`, registro transaccional de combates al final de la pelea, reseteo de estadísticas y pruebas interactivas en `PruebasBD` con `Scanner`.
+- [x] CRUD con `EntityManager` y JPQL, registro transaccional de combates al final de la pelea, reseteo de estadísticas y pruebas interactivas en `PruebasBD` con `Scanner`.
 
 ### 🟢 Fase 2: Arquitectura GUI y Modos de Juego
 
@@ -147,5 +151,5 @@ La base de datos gestiona las tablas `caballero`, `escenarios` y `combate`:
 Este proyecto está diseñado para ser totalmente ejecutable de forma local y offline:
 
 1. Levantar el entorno con `docker compose up -d` y cargar `saint_seiya_db` desde phpMyAdmin (`http://localhost:8081`).
-2. Abrir `DockerDeBronce` en IntelliJ IDEA y verificar que el `.jar` del conector MySQL en `lib/` esté añadido al proyecto.
+2. Abrir `DockerDeBronce` en IntelliJ IDEA y cargar el `pom.xml` como proyecto Maven (clic derecho → *Add as Maven Project*) para descargar Hibernate y el driver MySQL.
 3. Ejecutar **`Main.java`** para iniciar el juego en Swing, o **`PruebasBD.java`** para probar el CRUD y las transacciones por consola.
