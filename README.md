@@ -29,12 +29,14 @@ DockerDeBronce/
 │   │   └── JPAUtil.java                   # EntityManagerFactory único (unidad SaintSeiyaPU)
 │   ├── dao/
 │   │   ├── CaballeroDAO.java              # Consultas JPQL de caballeros
+│   │   ├── ConsultasDAO.java              # 3 consultas JPQL: historial, ranking (OneToMany) y armaduras (OneToOne)
 │   │   ├── EscenarioDAO.java              # Consultas JPQL de escenarios
 │   │   └── SantuarioDAO.java              # CRUD, consultas con parámetros con nombre y transacciones con EntityManager
 │   ├── logica/
 │   │   └── ConfiguracionCombate.java      # Preparación de combates y modos de juego
 │   ├── modelo/
 │   │   ├── Caballero.java                 # @Entity tabla `caballero` (estadísticas, victorias, derrotas)
+│   │   ├── Armadura.java                  # @Entity tabla `armadura` (@OneToOne con Caballero)
 │   │   ├── Combate.java                   # @Entity tabla `combate` (@ManyToOne a ganador, perdedor y escenario)
 │   │   ├── Escenario.java                 # @Entity tabla `escenarios`
 │   │   └── GestorPartida.java             # Carga y gestión del catálogo en memoria
@@ -50,6 +52,8 @@ DockerDeBronce/
 │   │   └── persistence.xml                # Configuración JPA: conexión MySQL y entidades
 │   └── Main.java                          # Punto de entrada de la aplicación Swing
 ├── .gitignore
+├── sql/
+│   └── armadura.sql                       # Crea la tabla `armadura` y le asigna una a cada caballero
 ├── pom.xml                              # Dependencias Maven (Hibernate + driver MySQL)
 ├── README.md
 └── SaintDocker.iml
@@ -74,7 +78,7 @@ docker compose up -d
 
 ## 📊 Modelo de Datos (`saint_seiya_db`)
 
-La base de datos gestiona las tablas `caballero`, `escenarios` y `combate`:
+La base de datos gestiona las tablas `caballero`, `escenarios`, `combate` y `armadura`:
 
 ### Tabla `caballero`
 
@@ -96,6 +100,16 @@ La base de datos gestiona las tablas `caballero`, `escenarios` y `combate`:
 - `nombre`: Nombre del escenario (`VARCHAR(50)`)
 - `archivo_imagen`: Nombre de archivo de fondo asociado (`VARCHAR(50)`)
 
+### Tabla `armadura`
+
+- `id`: Identificador único (`INT`, `PK`, `AUTO_INCREMENT`)
+- `nombre`: Nombre de la armadura, ej. Armadura de Pegaso (`VARCHAR(50)`)
+- `material`: Categoría de la armadura (`VARCHAR(30)`)
+- `defensa`: Puntos de defensa (`INT`)
+- `id_caballero`: Clave foránea hacia `caballero(id)`, **`UNIQUE`** (`ON DELETE CASCADE ON UPDATE CASCADE`)
+
+> Se crea con `sql/armadura.sql` (ejecutarlo en phpMyAdmin antes de arrancar el juego).
+
 ### Tabla `combate`
 
 - `id`: Identificador único del combate (`INT`, `PK`, `AUTO_INCREMENT`)
@@ -103,6 +117,22 @@ La base de datos gestiona las tablas `caballero`, `escenarios` y `combate`:
 - `id_perdedor`: Clave foránea hacia `caballero(id)` (`ON DELETE CASCADE ON UPDATE CASCADE`)
 - `id_escenario`: Clave foránea hacia `escenarios(id)` (`ON DELETE SET NULL ON UPDATE CASCADE`)
 - `fecha_combate`: Marca de tiempo del registro (`TIMESTAMP DEFAULT CURRENT_TIMESTAMP`)
+
+---
+
+## 🔗 Relaciones JPA
+
+| Relación | Entidades | Cómo se mapea |
+|---|---|---|
+| **One to One** | `Caballero` ↔ `Armadura` | `Armadura.caballero` (`@OneToOne` + `@JoinColumn(unique = true)`, lado propietario) y `Caballero.armadura` (`mappedBy`, `cascade = ALL`) |
+| **One to Many** | `Caballero` → `Combate` | `Caballero.combatesGanados` (`@OneToMany(mappedBy = "ganador")`), inverso de `Combate.ganador` |
+| Many to One | `Combate` → `Caballero` (ganador y perdedor), `Combate` → `Escenario` | `@ManyToOne` + `@JoinColumn` |
+
+### Consultas (`ConsultasDAO`, accesibles desde `PruebasBD`)
+
+1. **Historial de un caballero:** `JOIN FETCH` de ganador, perdedor y escenario, filtrando por `ganador.id = :id OR perdedor.id = :id` y ordenando por fecha.
+2. **Ranking de victorias:** `LEFT JOIN c.combatesGanados` con `COUNT` y `GROUP BY` (usa la relación One to Many).
+3. **Caballeros de un rango con su armadura:** `JOIN FETCH c.armadura` filtrando por `:rango` y ordenando por defensa (usa la relación One to One).
 
 ---
 
@@ -151,5 +181,6 @@ La base de datos gestiona las tablas `caballero`, `escenarios` y `combate`:
 Este proyecto está diseñado para ser totalmente ejecutable de forma local y offline:
 
 1. Levantar el entorno con `docker compose up -d` y cargar `saint_seiya_db` desde phpMyAdmin (`http://localhost:8081`).
-2. Abrir `DockerDeBronce` en IntelliJ IDEA y cargar el `pom.xml` como proyecto Maven (clic derecho → *Add as Maven Project*) para descargar Hibernate y el driver MySQL.
-3. Ejecutar **`Main.java`** para iniciar el juego en Swing, o **`PruebasBD.java`** para probar el CRUD y las transacciones por consola.
+2. Ejecutar `sql/armadura.sql` en phpMyAdmin para crear la tabla `armadura`.
+3. Abrir `DockerDeBronce` en IntelliJ IDEA y cargar el `pom.xml` como proyecto Maven (clic derecho → *Add as Maven Project*) para descargar Hibernate y el driver MySQL.
+4. Ejecutar **`Main.java`** para iniciar el juego en Swing, o **`PruebasBD.java`** para probar el CRUD y las transacciones por consola.

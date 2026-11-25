@@ -1,5 +1,6 @@
 package pruebas;
 
+import dao.ConsultasDAO;
 import dao.SantuarioDAO;
 
 import jakarta.persistence.PersistenceException;
@@ -11,6 +12,7 @@ public class PruebasBD {
 
     public static void main(String[] args) {
         SantuarioDAO dao = new SantuarioDAO();
+        ConsultasDAO consultas = new ConsultasDAO();
 
         try (Scanner sc = new Scanner(System.in)) {
             boolean salir = false;
@@ -23,6 +25,10 @@ public class PruebasBD {
                 System.out.println("4. Borrar caballero por ID (DELETE)");
                 System.out.println("5. Probar transacción de combate");
                 System.out.println("6. Resetear victorias y derrotas a 0");
+                System.out.println("7. Asignar armadura a un caballero (ONE TO ONE)");
+                System.out.println("8. Consulta 1: historial de combates de un caballero");
+                System.out.println("9. Consulta 2: ranking de victorias (ONE TO MANY)");
+                System.out.println("10. Consulta 3: caballeros de un rango con su armadura (ONE TO ONE)");
                 System.out.println("0. Salir");
                 System.out.print("Elige opción: ");
 
@@ -115,6 +121,44 @@ public class PruebasBD {
                         System.out.println(ok
                                 ? "Estadísticas reseteadas a 0 (COMMIT)."
                                 : "Error al resetear estadísticas (ROLLBACK).");
+                    }
+
+                    case "7" -> {
+                        int id = leerEntero(sc, "ID del caballero: ");
+                        System.out.print("Nombre de la armadura: ");
+                        String nombreArmadura = sc.nextLine().trim();
+                        System.out.print("Material (Bronce/Plata/Oro): ");
+                        String material = sc.nextLine().trim();
+                        int defensa = leerEntero(sc, "Defensa: ");
+
+                        boolean ok = dao.asignarArmadura(id, nombreArmadura, material, defensa);
+                        System.out.println(ok ? "Armadura asignada." : "No existe ese caballero o ya tiene armadura.");
+                    }
+
+                    case "8" -> {
+                        int id = leerEntero(sc, "ID del caballero: ");
+                        List<String> historial = consultas.historialDeCaballero(id);
+                        if (historial.isEmpty()) {
+                            System.out.println("Ese caballero no tiene combates registrados.");
+                        } else {
+                            historial.forEach(System.out::println);
+                        }
+                    }
+
+                    case "9" -> {
+                        int limite = leerEntero(sc, "¿Cuántos puestos mostrar? ");
+                        consultas.rankingPorVictoriasEnHistorial(limite).forEach(System.out::println);
+                    }
+
+                    case "10" -> {
+                        System.out.print("Rango (Bronce/Plata/Oro): ");
+                        String rango = sc.nextLine().trim();
+                        List<String> lista = consultas.caballerosConArmaduraPorRango(rango);
+                        if (lista.isEmpty()) {
+                            System.out.println("No hay caballeros con armadura en ese rango.");
+                        } else {
+                            lista.forEach(System.out::println);
+                        }
                     }
 
                     case "0" -> salir = true;

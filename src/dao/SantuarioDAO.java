@@ -4,6 +4,7 @@ import conexion.JPAUtil;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.EntityTransaction;
 import jakarta.persistence.PersistenceException;
+import modelo.Armadura;
 import modelo.Caballero;
 import modelo.Combate;
 import modelo.Escenario;
@@ -36,6 +37,33 @@ public class SantuarioDAO {
                 em.persist(caballero); // el id AUTO_INCREMENT se rellena al persistir
                 tx.commit();
                 return caballero.getId();
+            } catch (RuntimeException e) {
+                if (tx.isActive()) {
+                    tx.rollback();
+                }
+                throw e;
+            }
+        }
+    }
+
+    // ===============================================================
+    // CREATE de la relación ONE TO ONE: asignar una armadura a un caballero
+    // ===============================================================
+    public boolean asignarArmadura(int idCaballero, String nombre, String material, int defensa) {
+        try (EntityManager em = JPAUtil.crearEntityManager()) {
+            EntityTransaction tx = em.getTransaction();
+            try {
+                tx.begin();
+                Caballero caballero = em.find(Caballero.class, idCaballero);
+                if (caballero == null || caballero.getArmadura() != null) {
+                    tx.rollback();
+                    return false; // no existe el caballero o ya tiene armadura
+                }
+                Armadura armadura = new Armadura(nombre, material, defensa);
+                caballero.setArmadura(armadura); // enlaza los dos lados
+                em.persist(armadura);            // INSERT en la tabla armadura
+                tx.commit();
+                return true;
             } catch (RuntimeException e) {
                 if (tx.isActive()) {
                     tx.rollback();

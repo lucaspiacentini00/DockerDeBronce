@@ -13,7 +13,7 @@ public class CaballeroDAO {
     // Método para obtener todos los caballeros de la bd:
     public List<Caballero> generarLista() {
         try (EntityManager em = JPAUtil.crearEntityManager()) {
-            return em.createQuery("SELECT c FROM Caballero c", Caballero.class)
+            return em.createQuery("SELECT c FROM Caballero c LEFT JOIN FETCH c.armadura", Caballero.class)
                     .getResultList();
         } catch (PersistenceException e) {
             System.out.println("Error al consultar los caballeros: " + e.getMessage());

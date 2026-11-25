@@ -2,6 +2,9 @@ package modelo;
 
 import jakarta.persistence.*;
 
+import java.util.ArrayList;
+import java.util.List;
+
 @Entity
 @Table(name = "caballero")
 public class Caballero {
@@ -39,6 +42,16 @@ public class Caballero {
 
     @Column(name = "derrotas")
     private int derrotas;
+
+    // ONE TO ONE (lado inverso): la clave foránea está en la tabla armadura (id_caballero).
+    // cascade = ALL: al guardar o borrar el caballero, se guarda o borra también su armadura.
+    @OneToOne(mappedBy = "caballero", cascade = CascadeType.ALL)
+    private Armadura armadura;
+
+    // ONE TO MANY (lado inverso): un caballero tiene muchos combates ganados.
+    // La clave foránea está en la tabla combate (id_ganador), mapeada en Combate.ganador.
+    @OneToMany(mappedBy = "ganador")
+    private List<Combate> combatesGanados = new ArrayList<>();
 
     // Constructor:
     public Caballero(int id, String nombre, String constelacion, String rango, int hp, int ptsAtaque, String nombreAtaque, String tecnicaEspecial, int ptsEspecial) {
@@ -144,6 +157,22 @@ public class Caballero {
 
     public void setDerrotas(int derrotas) {
         this.derrotas = derrotas;
+    }
+
+    public Armadura getArmadura() {
+        return armadura;
+    }
+
+    // Mantiene sincronizados los dos lados de la relación
+    public void setArmadura(Armadura armadura) {
+        this.armadura = armadura;
+        if (armadura != null) {
+            armadura.setCaballero(this);
+        }
+    }
+
+    public List<Combate> getCombatesGanados() {
+        return combatesGanados;
     }
 
     // Métxdo toString útil para depurar o mostrar por consola

@@ -10,6 +10,7 @@
         <class>modelo.Caballero</class>
         <class>modelo.Escenario</class>
         <class>modelo.Combate</class>
+        <class>modelo.Armadura</class>
         <exclude-unlisted-classes>true</exclude-unlisted-classes>
 
         <properties>
